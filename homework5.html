@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Homework 4 — Welford and sampling statistics</title><style>
+*{box-sizing:border-box}
+body{margin:0;color:#20252b;background:#fff;font:16px/1.65 system-ui,Arial,sans-serif}
+main{max-width:860px;margin:auto;padding:36px 22px 60px}
+header{border-bottom:2px solid #255d78;padding-bottom:20px}
+h1{font-size:1.85rem;line-height:1.25;margin:8px 0 12px}
+h2{font-size:1.25rem;margin:30px 0 10px}h3{font-size:1rem;margin:20px 0 8px}
+p{margin:10px 0}.meta,small{color:#58636d}
+.formula{background:#f1f5f7;border-left:3px solid #255d78;padding:12px 16px}
+label{font-weight:600}input,button,select{font:inherit;padding:7px 10px;border:1px solid #aab6bd;border-radius:3px}
+input{width:110px}button{background:#255d78;color:white;cursor:pointer}select{background:white;color:#20252b;max-width:100%}
+button:disabled{opacity:.5;cursor:default}button.secondary{background:white;color:#255d78}
+:focus-visible{outline:3px solid #db9b36;outline-offset:3px}
+form,.controls{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:16px 0}
+.field{display:flex;flex-direction:column;gap:4px}.field label{font-size:.9rem}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:.9rem}
+th,td{padding:7px 9px;border-bottom:1px solid #dce2e6;text-align:left;vertical-align:top}th{background:#f1f5f7}
+caption{text-align:left;font-weight:600;margin-bottom:6px}.scroll{overflow-x:auto}
+canvas{display:block;width:100%;height:auto;border:1px solid #dce2e6;background:#fafcfd}
+.plot-scroll{overflow-x:auto}.plot-scroll canvas{min-width:570px}
+.legend{font-size:.85rem;color:#58636d}.blue{color:#255d78}.orange{color:#a75b17}
+.hist-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;min-width:720px}
+.hist-grid figure{margin:0}.hist-grid figcaption{font-size:.85rem;font-weight:600;margin-bottom:4px}
+summary{color:#225c7a;cursor:pointer;font-weight:600}details{margin:12px 0}
+.error{color:#a12020}footer{border-top:1px solid #dce2e6;margin-top:30px;padding-top:12px;font-size:.85rem;color:#58636d}
+@media(max-width:560px){main{padding:22px 16px}h1{font-size:1.55rem}th,td{padding:6px}}
+@media print{main{max-width:none;padding:0}form,button{display:none}.scroll,.plot-scroll{overflow:visible}h2,h3{break-after:avoid}canvas{break-inside:avoid}}
+
+pre{background:#f1f5f7;padding:14px 16px;overflow:auto;font:13px/1.6 ui-monospace,monospace;border:1px solid #dce2e6}code{font-family:ui-monospace,monospace;font-size:.9em}
+nav{display:flex;gap:20px;margin:16px 0}a{color:#255d78}svg.chart{display:block;width:100%;height:auto;background:#fafcfd;border:1px solid #dce2e6}figure{margin:16px 0}figcaption{font-size:.9rem;color:#58636d;margin-top:6px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}.pair figure{min-width:0}.result{border-left:3px solid #255d78;background:#f1f5f7;padding:12px 16px}.formula{overflow:auto}input.wide{width:145px}.nowrap{white-space:nowrap}td{font-variant-numeric:tabular-nums}.chart text{font-family:system-ui,Arial,sans-serif}.chart rect.bar:hover{opacity:1;stroke:#20252b;stroke-width:1}.chart circle:hover{r:6}button:hover{filter:brightness(.94)}
+@media(max-width:620px){.pair{grid-template-columns:1fr}nav{font-size:.9rem}h2{font-size:1.18rem}}@media print{details{display:block}nav,.controls{display:none}.pair{grid-template-columns:1fr 1fr}}
+</style></head><body><main>
+<header><div class="meta">Statistics · Homework 4 · Kanan Ahadzade</div>
+<h1>Welford’s recurrence and sampling statistics</h1>
+<p>I derive an online method for the mean and variance, then use it to study penetration scores across repeated samples.</p></header>
+<nav aria-label="Exercises"><a href="#exercise1">Exercise 1 · Derivation and code</a><a href="#exercise2">Exercise 2 · Sampling experiment</a></nav>
+<section id="exercise1"><h2>Exercise 1 — Welford’s recurrence formulas</h2>
+<h3>1. Definitions and the mean update</h3>
+<p>For observations x₁, …, xₖ, I write Mₖ for their arithmetic mean and SSₖ for the sum of squared deviations from that mean. The arithmetic mean preserves the total score: replacing every observation by Mₖ gives the same sum, kMₖ = Σᵢ₌₁ᵏ xᵢ.</p>
+<div class="formula">Mₖ = (1/k) Σᵢ₌₁ᵏ xᵢ<br>SSₖ = Σᵢ₌₁ᵏ (xᵢ − Mₖ)²</div>
+<p>When observation xₖ arrives, I separate it from the previous observations. Since kMₖ = (k − 1)Mₖ₋₁ + xₖ, I obtain Knuth’s mean recurrence:</p>
+<div class="formula">δₖ = xₖ − Mₖ₋₁<br><strong>Mₖ = Mₖ₋₁ + δₖ/k.</strong></div>
+<p>The update moves the mean towards the new observation. Its weight, 1/k, decreases as more observations are collected.</p>
+<h3>2. Derivation of the sum of squares</h3>
+<p>I follow the approach used on the board: separate the last observation, then add and subtract the previous mean inside each deviation. For k ≥ 2, let d = Mₖ − Mₖ₋₁ = δₖ/k.</p>
+<div class="formula">SSₖ = Σᵢ₌₁ᵏ⁻¹ (xᵢ − Mₖ)² + (xₖ − Mₖ)²<br>xᵢ − Mₖ = (xᵢ − Mₖ₋₁) − d</div>
+<p>Expanding the square gives:</p>
+<div class="formula">Σᵢ₌₁ᵏ⁻¹ [(xᵢ − Mₖ₋₁) − d]²<br>= SSₖ₋₁ − 2d Σᵢ₌₁ᵏ⁻¹ (xᵢ − Mₖ₋₁) + (k − 1)d²<br>= SSₖ₋₁ + (k − 1)d².</div>
+<p>The middle term is zero because deviations from the previous mean sum to zero. Also, xₖ − Mₖ = δₖ − δₖ/k = (k − 1)δₖ/k. Therefore:</p>
+<div class="formula">SSₖ = SSₖ₋₁ + [(k − 1)/k²]δₖ² + [(k − 1)²/k²]δₖ²<br>= SSₖ₋₁ + [(k − 1)/k]δₖ²<br><strong>= SSₖ₋₁ + (xₖ − Mₖ₋₁)(xₖ − Mₖ).</strong></div>
+<p>This is Welford’s recurrence. I initialize M₁ = x₁ and SS₁ = 0. In code, starting the count, mean and SS at zero gives these same values after the first update.</p>
+<h3>3. Recurrences for the variance</h3>
+<p>I distinguish the descriptive variance vₖ = SSₖ/k from the unbiased sample variance sₖ² = SSₖ/(k − 1). I substitute SSₖ = kvₖ for descriptive variance, or SSₖ = (k − 1)sₖ² for sample variance. In the latter case, (k − 1)sₖ² = (k − 2)sₖ₋₁² + [(k − 1)/k]δₖ²; dividing by k − 1 gives the update. The resulting recurrences are:</p>
+<div class="formula"><strong>vₖ = [(k − 1)/k]vₖ₋₁ + [(k − 1)/k²]δₖ²</strong> &nbsp; (k ≥ 2, v₁ = 0)<br><strong>sₖ² = [(k − 2)/(k − 1)]sₖ₋₁² + δₖ²/k</strong> &nbsp; (k ≥ 3)<br>Initial sample variance: s₂² = (x₂ − x₁)²/2.</div>
+<p>The sample variance is undefined for fewer than two observations. For the sampling experiment I use <strong>SS/(k − 1)</strong>, because I am estimating the variance of the score distribution. The standard deviation is the square root of the variance; it has the original score units.</p>
+<h3>4. JavaScript implementation</h3>
+<p>The core update has three lines, after incrementing the observation count. The last line uses the <em>updated</em> mean.</p>
+<pre><code>function update(state, x) {
+  state.count++;
+  const delta = x - state.mean;
+  state.mean += delta / state.count;
+  state.ss += delta * (x - state.mean);
+}
+
+const state = { count: 0, mean: 0, ss: 0 };
+// For each score x: update(state, x);
+// Sample variance: state.count > 1
+//   ? state.ss / (state.count - 1) : NaN;</code></pre>
+<p>I need only a count, a mean and an SS accumulator: O(1) memory and O(1) work per new score. This is suitable for streaming data. It avoids the subtraction of large, nearly equal totals in Σxᵢ² − (Σxᵢ)²/k, which can lose precision. Floating-point rounding and extreme-value overflow are still possible; the recurrence improves numerical stability rather than guaranteeing exact arithmetic.</p>
+<details><summary>Worked check: scores 2, 4, 6</summary>
+<div class="scroll"><table><thead><tr><th>k</th><th>xₖ</th><th>δₖ</th><th>Mₖ</th><th>SSₖ</th><th>sₖ²</th></tr></thead><tbody><tr><td>1</td><td>2</td><td>2</td><td>2</td><td>0</td><td>Undefined</td></tr><tr><td>2</td><td>4</td><td>2</td><td>3</td><td>2</td><td>2</td></tr><tr><td>3</td><td>6</td><td>3</td><td>4</td><td>8</td><td>4</td></tr></tbody></table></div>
+<p>The final SS is (2 − 4)² + (4 − 4)² + (6 − 4)² = 8, so the sample variance is 8/2 = 4.</p></details></section>
+<section id="exercise2"><h2>Exercise 2 — Sampling mean and variance</h2>
+<h3>5. My model and theoretical values</h3>
+<p>I model m hackers, each attempting n systems. Hacker j receives score Xⱼᵢ at system i. Scores are independent across systems and hackers, and all draws use the same fixed distribution. A larger score represents greater penetration in this simplified model; the total is a score, not a count of distinct compromised systems.</p>
+<p>My main choice is the discrete uniform distribution on <strong>{0, 1, …, 10}</strong>: each of the 11 scores has probability 1/11.</p>
+<div class="formula">μ = Σₓ₌₀¹⁰ x/11 = 55/11 = <strong>5</strong><br>σ² = Σₓ₌₀¹⁰ (x − 5)²/11 = 110/11 = <strong>10</strong></div>
+<p>For comparison, I also provide a distribution favouring low scores, P(X = x) = (11 − x)/66. It has μ = 10/3 and σ² = 65/9. Whichever option I select remains fixed for every hacker and system in that experiment.</p>
+<p>For each hacker, I update the running mean and SS with Welford’s recurrence. At each selected sample size n, I record Mⱼ,ₙ and sⱼ,ₙ² = SSⱼ,ₙ/(n − 1). I then average these estimates across the m hackers:</p>
+<div class="formula">Average of sample means: Aₙ = (1/m) Σⱼ₌₁ᵐ Mⱼ,ₙ<br>Average of sample variances: Bₙ = (1/m) Σⱼ₌₁ᵐ sⱼ,ₙ²</div>
+<p>I also use Welford across these m estimates to measure their spread. The SD columns below use divisor m − 1. Increasing m improves this empirical comparison; increasing n gives each individual hacker more information.</p>
+<form id="settings">
+<div class="field"><label for="distribution">Score distribution</label><select id="distribution"><option value="uniform">Uniform · 0 to 10</option><option value="low">Low scores favoured</option></select></div>
+<div class="field"><label for="hackers">Hackers m</label><input id="hackers" type="number" min="20" max="5000" step="1" value="2000" required></div>
+<div class="field"><label for="maxn">Maximum systems n</label><select id="maxn"><option value="100">100</option><option value="1000" selected>1,000</option><option value="10000">10,000</option></select></div>
+<div class="field"><label for="seed">Seed</label><input class="wide" id="seed" type="number" min="0" max="4294967295" step="1" value="20261104" required></div>
+<button id="run" type="submit">Run experiment</button></form>
+<p id="status" role="status" aria-live="polite" class="meta">Preparing the default experiment…</p><p id="error" class="error" role="alert"></p>
+<p><small>The seed reproduces the same simulated experiment. Each hacker has a separate pseudorandom stream; changing m or the maximum n preserves existing trajectory prefixes. Checkpoints reuse the first n scores of each trajectory, so comparisons across n are paired. Settings apply when I run the experiment.</small></p>
+<noscript><p>JavaScript is needed for the interactive experiment. The derivation and theoretical conclusions remain readable.</p></noscript>
+<figure><svg id="pmf" class="chart" viewBox="0 0 800 230" role="img" aria-label="Probability distribution of one penetration score"></svg><figcaption id="lawNote"></figcaption></figure>
+<h3>6. Interactive trajectories</h3>
+<div class="controls"><div class="field"><label for="checkpoint">Systems shown n</label><select id="checkpoint"><option>1,000</option></select></div><div class="field"><label for="quantity">Trajectory statistic</label><select id="quantity"><option value="mean">Running sample mean</option><option value="variance">Running sample variance</option><option value="total">Total penetration score</option></select></div></div>
+<svg id="paths" class="chart" viewBox="0 0 800 340" role="img" aria-label="Twelve sample trajectories with endpoint histogram"></svg>
+<p class="legend">Coloured lines: first 12 hackers. Orange dashed line: theoretical expectation. Right-hand bars: endpoint counts from all m hackers, on the same vertical scale.</p>
+<p id="pathNote"></p>
+<h3>7. Distributions of the estimates</h3>
+<p>I compare n = 5 (orange outline) with the selected n (blue fill), using shared bins and axes. Bar heights are densities: each histogram has total area 1. Hover over a bar for its interval, count and density; use the controls above to change n.</p>
+<div class="pair"><figure><svg id="meansHist" class="chart" viewBox="0 0 390 280" role="img" aria-label="Distribution of sample means"></svg><figcaption>Sample means; dashed line at μ.</figcaption></figure><figure><svg id="varsHist" class="chart" viewBox="0 0 390 280" role="img" aria-label="Distribution of sample variances"></svg><figcaption>Sample variances; dashed line at σ².</figcaption></figure></div>
+<h3>8. Numerical comparisons for increasing n</h3>
+<p>The first table compares the averages with the original score distribution. I include the average of SS/n to make the downward bias from that denominator visible.</p>
+<div class="scroll"><table><caption id="avgCaption">Average estimates across hackers</caption><thead><tr><th>Systems n</th><th>Average mean Aₙ</th><th>Aₙ − μ</th><th>Average sample variance Bₙ</th><th>Bₙ − σ²</th><th>Average SS/n</th><th>Theory for SS/n</th></tr></thead><tbody id="averages"></tbody></table></div>
+<p>The second table measures <em>variability across hackers</em>. These are standard deviations of the estimators, not averages of the within-hacker standard deviations.</p>
+<div class="scroll"><table><caption>Spread of the sampling distributions: observed versus theoretical SD</caption><thead><tr><th>Systems n</th><th>SD of means</th><th>Theory σ/√n</th><th>SD of sample variances</th><th>Theory for SD(s²)</th></tr></thead><tbody id="spreads"></tbody></table></div>
+<div class="pair"><figure><svg id="meanTrend" class="chart" viewBox="0 0 390 280" role="img" aria-label="Standard deviation of sample means versus sample size"></svg><figcaption>Variability of sample means.</figcaption></figure><figure><svg id="varTrend" class="chart" viewBox="0 0 390 280" role="img" aria-label="Standard deviation of sample variances versus sample size"></svg><figcaption>Variability of sample variances.</figcaption></figure></div>
+<p class="legend">Blue points: simulation. Orange line: exact theory. Both axes use logarithmic scales. Hover over a point for its values.</p>
+<div id="observations" class="result" aria-live="polite"></div>
+<button id="download" type="button" class="secondary">Download results (CSV)</button>
+<h3>9. Explanation and conclusions</h3>
+<p><strong>Mean of the sample means.</strong> By linearity of expectation, E[Mⱼ,ₙ] = μ. Thus E[Aₙ] = μ and, for independent hackers, Var(Aₙ) = σ²/(nm). I expect Aₙ to be near μ, with random differences in a finite simulation. Increasing m reduces this Monte Carlo error.</p>
+<p><strong>Mean of the sample variances.</strong> The identity below explains Bessel’s correction:</p>
+<div class="formula">SSₙ = Σᵢ₌₁ⁿ (Xᵢ − μ)² − n(Mₙ − μ)²<br>E[SSₙ] = nσ² − n(σ²/n) = (n − 1)σ²<br><strong>E[sₙ²] = σ²</strong>, while <strong>E[SSₙ/n] = [(n − 1)/n]σ².</strong></div>
+<p>Therefore Bₙ estimates σ² without systematic bias. Dividing by n instead gives a smaller expected estimate, particularly for short trajectories. Neither unbiasedness nor the simulation guarantees that a particular observed estimate equals the parameter exactly.</p>
+<p><strong>Effect of increasing n.</strong> The theoretical centres stay at μ and σ². The sample means become less variable because Var(Mₙ) = σ²/n. For the sample variance, writing μ₄ = E[(X − μ)⁴], the exact variability is:</p>
+<div class="formula">Var(sₙ²) = [μ₄ − ((n − 3)/(n − 1))σ⁴]/n, &nbsp; n ≥ 2.<br>Here σ⁴ means (σ²)². For my uniform distribution, μ₄ = 178:<br><strong>Var(sₙ²) = [78 + 200/(n − 1)]/n.</strong></div>
+<p>Both estimators become concentrated around their population values as n grows. Their standard deviations decrease approximately like 1/√n (exactly σ/√n for the mean). For example, in the uniform model the SD of the sample mean is 1 at n = 10 and 0.1 at n = 1,000. The SD of the sample variance falls from approximately 3.166 to 0.280. Individual simulated comparisons can fluctuate.</p>
+<p><strong>Why this is useful in inference.</strong> In practice I usually observe one sample and do not know μ or σ². The sample mean and the corrected sample variance provide unbiased, consistent estimates of these parameters. Their sampling variability describes estimation uncertainty; for example, s/√n estimates the standard error of the sample mean and supports approximate confidence intervals for sufficiently large samples. Welford lets me compute the estimates as scores arrive without retaining the entire score sequence.</p>
+<p><strong>Interpretation in this model.</strong> More systems increase a hacker’s expected total score to nμ, but improve the precision of their estimated average performance and score variance. More hackers provide more independent repetitions, making the empirical distributions and the averages Aₙ and Bₙ more reliable. They do not change the theoretical distribution of one hacker’s estimator at a fixed n.</p>
+<p>I use the mathematical identities to establish the properties and the simulation to illustrate them. My conclusion is that sample size controls estimation precision, the n − 1 correction removes the variance estimator’s bias, and the recurrence makes both calculations efficient.</p>
+</section><footer>Based on the lecture’s mean and variance recurrences and the two homework exercises. I implemented the experiment in JavaScript; all calculations and graphs run locally in the browser.</footer>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+function update(state, x) {
+  state.count++;
+  const delta = x - state.mean;
+  state.mean += delta / state.count;
+  state.ss += delta * (x - state.mean);
+}
+const empty = () => ({count:0, mean:0, ss:0});
+const variance = s => s.count > 1 ? s.ss/(s.count-1) : NaN;
+function stats(values) { const s=empty(); for(const x of values) update(s,x); return {mean:s.mean, sd:Math.sqrt(variance(s))}; }
+function law(kind) {
+  const probabilities=Array.from({length:11},(_,x)=>kind==='uniform'?1/11:(11-x)/66);
+  const mu=probabilities.reduce((a,p,x)=>a+p*x,0);
+  const v=probabilities.reduce((a,p,x)=>a+p*(x-mu)**2,0);
+  const fourth=probabilities.reduce((a,p,x)=>a+p*(x-mu)**4,0);
+  return {probabilities,mu,v,fourth,name:kind==='uniform'?'Uniform on {0,…,10}':'Low scores favoured'};
+}
+function theory(L,n) { return {meanSD:Math.sqrt(L.v/n),varSD:Math.sqrt((L.fourth-(n-3)/(n-1)*L.v**2)/n)}; }
+function rng(seed,j) {
+  let a=(seed ^ Math.imul(j+1,0x9e3779b9))>>>0;
+  return ()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};
+}
+function draw(random,L) {const u=random();let c=0;for(let x=0;x<10;x++){c+=L.probabilities[x];if(u<c)return x;}return 10;}
+const grid = max => [2,5,10,30,100,300,1000,3000,10000].filter(n=>n<=max);
+function makeResult(config) {const L=law(config.kind);return {config,L,rows:grid(config.max).map(n=>({n,means:[],vars:[]})),paths:[]};}
+function addHacker(result,j) {
+  const {config,L,rows}=result, random=rng(config.seed,j), s=empty();let checkpoint=0;
+  const path=j<12?{mean:[],variance:[],total:[]}:null;
+  for(let k=1;k<=config.max;k++) {
+    const x=draw(random,L);update(s,x);
+    if(path){path.mean.push(s.mean);path.variance.push(variance(s));path.total.push(k*s.mean);}
+    if(k===rows[checkpoint]?.n){rows[checkpoint].means.push(s.mean);rows[checkpoint].vars.push(variance(s));checkpoint++;}
+  }
+  if(path) result.paths.push(path);
+}
+function summarize(result) {for(const r of result.rows){r.meansStats=stats(r.means);r.varsStats=stats(r.vars);r.theory=theory(result.L,r.n);}return result;}
+function simulate(config) {const r=makeResult(config);for(let j=0;j<config.m;j++)addHacker(r,j);return summarize(r);}
+function bins(values,lo,hi,count) {const counts=Array(count).fill(0),width=(hi-lo)/count;for(const v of values)counts[Math.max(0,Math.min(count-1,Math.floor((v-lo)/width)))]++;return {counts,width,lo,hi,total:values.length};}
+const f=(x,d=4)=>Number.isFinite(x)?x.toFixed(d):'—';
+const tick=x=>Math.abs(x)>=1000?x.toLocaleString('en-US',{maximumFractionDigits:0}):Math.abs(x)>=10?f(x,1):Math.abs(x)>=1?f(x,2):f(x,3);
+function line(x1,y1,x2,y2,color='#dce2e6',extra=''){return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" ${extra}/>`;}
+function text(x,y,t,extra=''){return `<text x="${x}" y="${y}" font-size="11" fill="#58636d" ${extra}>${t}</text>`;}
+function frame(w,h,xmin,xmax,ymin,ymax,xlabel,ylabel,right=18,xTicks=null) {
+  const l=54,t=30,b=h-45,r=w-right;
+  const X=x=>l+(x-xmin)/(xmax-xmin)*(r-l),Y=y=>b-(y-ymin)/(ymax-ymin)*(b-t);
+  let html=text(l,17,ylabel);
+  for(let i=0;i<=4;i++){const y=ymin+(ymax-ymin)*i/4;html+=line(l,Y(y),r,Y(y))+text(l-7,Y(y)+4,tick(y),'text-anchor="end"');const x=xmin+(xmax-xmin)*i/4;if(!xTicks)html+=text(X(x),b+18,tick(x),'text-anchor="middle"');}
+  if(xTicks)for(const x of xTicks)html+=text(X(x),b+18,String(x),'text-anchor="middle"');
+  html+=line(l,t,l,b,'#aab6bd')+line(l,b,r,b,'#aab6bd')+text((l+r)/2,h-6,xlabel,'text-anchor="middle"');
+  return {X,Y,l,r,t,b,html};
+}
+function setSVG(id,content){$(id).innerHTML=content;}
+function renderPMF(R){const a=frame(800,230,-.5,10.5,0,.2,'Score x','Probability',18,Array.from({length:11},(_,i)=>i));let h=a.html;
+  R.L.probabilities.forEach((p,x)=>{h+=`<rect class="bar" x="${a.X(x-.36)}" y="${a.Y(p)}" width="${a.X(.72)-a.X(0)}" height="${a.b-a.Y(p)}" fill="#255d78"><title>Score ${x}: probability ${f(p,6)}</title></rect>`;});setSVG('pmf',h);
+  $('lawNote').textContent=`${R.L.name}. Theoretical mean μ = ${f(R.L.mu)}, variance σ² = ${f(R.L.v)}. All hackers use this same distribution.`;
+}
+const colors=['#255d78','#597da4','#598875','#86649b','#a07a43','#387e8a','#8b6876','#4e7193','#858c43','#80749a','#4b897d','#9c735a'];
+let current=null;
+function selected(){return current.rows.find(r=>r.n===Number($('checkpoint').value))||current.rows.at(-1);}
+function renderPaths(){const R=current,row=selected(),n=row.n,q=$('quantity').value,L=R.L;
+  let lo=0,hi=0;const ends=q==='mean'?row.means:q==='variance'?row.vars:row.means.map(x=>x*n);
+  for(const p of R.paths)for(let k=q==='variance'?1:0;k<n;k++){lo=Math.min(lo,p[q][k]);hi=Math.max(hi,p[q][k]);}
+  for(const v of ends){lo=Math.min(lo,v);hi=Math.max(hi,v);}hi=Math.max(hi,q==='mean'?L.mu:q==='variance'?L.v:n*L.mu)*1.08||1;
+  const label=q==='mean'?'Sample mean':q==='variance'?'Sample variance':'Total score';
+  const a=frame(800,340,0,n,lo,hi,'Systems k',label,210);let h=a.html;
+  const expected=k=>q==='mean'?L.mu:q==='variance'?L.v:k*L.mu;
+  h+=line(a.X(0),a.Y(expected(0)),a.X(n),a.Y(expected(n)),'#a75b17','stroke-width="2" stroke-dasharray="6 4"');
+  R.paths.forEach((p,j)=>{const first=q==='variance'?2:1,step=Math.max(1,Math.floor(n/400));let d='';for(let k=first;k<=n;k+=step)d+=`${d?'L':'M'}${a.X(k).toFixed(2)},${a.Y(p[q][k-1]).toFixed(2)} `;d+=`L${a.X(n)},${a.Y(p[q][n-1])}`;h+=`<path d="${d}" fill="none" stroke="${colors[j]}" stroke-width="1.3" opacity=".8"><title>Hacker ${j+1}; n=${n}; ${label}=${f(p[q][n-1])}</title></path><circle cx="${a.X(n)}" cy="${a.Y(p[q][n-1])}" r="2.5" fill="${colors[j]}"><title>Hacker ${j+1}: ${f(p[q][n-1])}</title></circle>`;});
+  const b=bins(ends,lo,hi,24),max=Math.max(...b.counts),base=620,width=145;
+  h+=text(base,17,'Endpoint count')+line(base,a.t,base,a.b,'#aab6bd')+text(base,a.b+18,'0')+text(base+width,a.b+18,String(max),'text-anchor="end"');
+  b.counts.forEach((c,i)=>{const lower=lo+i*b.width,upper=lower+b.width;h+=`<rect class="bar" x="${base}" y="${a.Y(upper)}" width="${c/max*width}" height="${Math.max(0,a.Y(lower)-a.Y(upper)-.5)}" fill="#255d78" opacity=".65"><title>${f(lower,3)} to ${f(upper,3)}: ${c} hackers</title></rect>`;});setSVG('paths',h);
+  $('pathNote').textContent=`At n = ${n.toLocaleString()}, I show ${R.paths.length} trajectories and all ${R.config.m.toLocaleString()} endpoints. ${q==='variance'?'Sample variance starts at k = 2; it is undefined at k = 1.':q==='mean'?'The running means fluctuate around μ as more systems are attempted.':'The expected total follows kμ.'}`;
+}
+function histogram(id,early,values,target,label){let lo=Infinity,hi=-Infinity;for(const v of [...early,...values]){lo=Math.min(lo,v);hi=Math.max(hi,v);}const pad=Math.max((hi-lo)*.06,.05);lo=Math.max(0,lo-pad);hi+=pad;
+  const B=bins(early,lo,hi,26),C=bins(values,lo,hi,26);const ymax=Math.max(...B.counts.map(x=>x/B.total/B.width),...C.counts.map(x=>x/C.total/C.width))*1.12||1;
+  const a=frame(390,280,lo,hi,0,ymax,label,'Density');let h=a.html;
+  for(const [b,color,fill] of [[C,'#255d78','#255d78'],[B,'#a75b17','none']])b.counts.forEach((c,i)=>{const x=lo+i*b.width,density=c/b.total/b.width;h+=`<rect class="bar" x="${a.X(x)}" y="${a.Y(density)}" width="${a.X(x+b.width)-a.X(x)}" height="${a.b-a.Y(density)}" fill="${fill}" fill-opacity=".42" stroke="${color}" stroke-width="1"><title>n=${b===B?5:selected().n}: [${f(x,3)}, ${f(x+b.width,3)}${i===25?']':')'}; count ${c}/${b.total}; density ${f(density)}</title></rect>`;});
+  h+=line(a.X(target),a.t,a.X(target),a.b,'#a75b17','stroke-dasharray="5 4" stroke-width="2"');setSVG(id,h);
+}
+function trend(id,R,key,label){const observed=r=>key==='meanSD'?r.meansStats.sd:r.varsStats.sd;const vals=R.rows.flatMap(r=>[observed(r),r.theory[key]]).filter(v=>v>0);const ymin=Math.floor(Math.log10(Math.min(...vals))),ymax=Math.max(ymin+1,Math.ceil(Math.log10(Math.max(...vals))));const xmin=Math.log10(2),xmax=Math.log10(R.config.max);const a=frame(390,280,xmin,xmax,ymin,ymax,'Systems n (log scale)','SD (log scale)');let h=text(a.l,17,'SD (log scale)');
+  for(let p=ymin;p<=ymax;p++)h+=line(a.l,a.Y(p),a.r,a.Y(p))+text(a.l-7,a.Y(p)+4,tick(10**p),'text-anchor="end"');
+  for(const n of [2,10,100,1000,10000].filter(n=>n<=R.config.max))h+=text(a.X(Math.log10(n)),a.b+18,String(n),'text-anchor="middle"');
+  h+=line(a.l,a.t,a.l,a.b,'#aab6bd')+line(a.l,a.b,a.r,a.b,'#aab6bd')+text((a.l+a.r)/2,274,'Systems n (log scale)','text-anchor="middle"');
+  h+=`<path d="${R.rows.map((r,i)=>`${i?'L':'M'}${a.X(Math.log10(r.n))},${a.Y(Math.log10(r.theory[key]))}`).join(' ')}" fill="none" stroke="#a75b17" stroke-width="2"/>`;
+  for(const r of R.rows){const v=observed(r);if(v>0)h+=`<circle cx="${a.X(Math.log10(r.n))}" cy="${a.Y(Math.log10(v))}" r="3.5" fill="#255d78"><title>n=${r.n}; ${label}: observed ${f(v,6)}, theory ${f(r.theory[key],6)}</title></circle>`;}setSVG(id,h);
+}
+function renderSelected(){if(!current)return;renderPaths();const r=selected(),early=current.rows.find(r=>r.n===5);histogram('meansHist',early.means,r.means,current.L.mu,'Sample mean');histogram('varsHist',early.vars,r.vars,current.L.v,'Sample variance');}
+function renderAll(R){current=R;const {L,rows,config}=R;
+  $('checkpoint').innerHTML=rows.map(r=>`<option value="${r.n}" ${r.n===config.max?'selected':''}>${r.n.toLocaleString()}</option>`).join('');renderPMF(R);renderSelected();
+  $('avgCaption').textContent=`${config.m.toLocaleString()} hackers · reference μ = ${f(L.mu)}, σ² = ${f(L.v)}`;
+  $('averages').innerHTML=rows.map(r=>`<tr><td>${r.n}</td><td>${f(r.meansStats.mean)}</td><td>${f(r.meansStats.mean-L.mu)}</td><td>${f(r.varsStats.mean)}</td><td>${f(r.varsStats.mean-L.v)}</td><td>${f(r.varsStats.mean*(r.n-1)/r.n)}</td><td>${f(L.v*(r.n-1)/r.n)}</td></tr>`).join('');
+  $('spreads').innerHTML=rows.map(r=>`<tr><td>${r.n}</td><td>${f(r.meansStats.sd)}</td><td>${f(r.theory.meanSD)}</td><td>${f(r.varsStats.sd)}</td><td>${f(r.theory.varSD)}</td></tr>`).join('');trend('meanTrend',R,'meanSD','SD of sample means');trend('varTrend',R,'varSD','SD of sample variances');
+  const first=rows.find(r=>r.n===5),last=rows.at(-1);
+  $('observations').innerHTML=`<strong>My observations for this run</strong><p>At n = ${last.n.toLocaleString()}, I obtain an average sample mean of ${f(last.meansStats.mean)} (μ = ${f(L.mu)}) and an average sample variance of ${f(last.varsStats.mean)} (σ² = ${f(L.v)}).</p><p>From n = 5 to n = ${last.n.toLocaleString()}, the observed SD of the means changes from ${f(first.meansStats.sd)} to ${f(last.meansStats.sd)}, and the SD of the sample variances changes from ${f(first.varsStats.sd)} to ${f(last.varsStats.sd)}. The theoretical final SDs are ${f(last.theory.meanSD)} and ${f(last.theory.varSD)}, respectively.</p><p>At n = 5, the average SS/n is ${f(first.varsStats.mean*.8)}, compared with its theoretical value ${f(.8*L.v)}. The corrected average is ${f(first.varsStats.mean)}. These are finite Monte Carlo estimates, so agreement is approximate.</p>`;
+  $('status').textContent=`Completed: ${config.m.toLocaleString()} hackers × ${config.max.toLocaleString()} systems · ${L.name} · seed ${config.seed}.`;
+}
+async function run(event){event?.preventDefault();if(!$('settings').reportValidity())return;
+  const config={kind:$('distribution').value,m:Number($('hackers').value),max:Number($('maxn').value),seed:Number($('seed').value)};
+  if(!Number.isInteger(config.m)||config.m<20||config.m>5000||!Number.isInteger(config.seed)||config.seed<0||config.seed>4294967295){$('error').textContent='Enter a whole number of hackers (20–5,000) and a valid integer seed.';return;}
+  $('error').textContent='';$('run').disabled=true;$('download').disabled=true;
+  try {const result=makeResult(config);for(let j=0;j<config.m;j++){addHacker(result,j);if(j%25===0){$('status').textContent=`Simulating ${j+1} of ${config.m} hackers…`;await new Promise(resolve=>setTimeout(resolve,0));}}renderAll(summarize(result));}
+  catch(e){$('error').textContent='The experiment could not finish. Try a smaller number of hackers or systems.';console.error(e);}
+  finally{$('run').disabled=false;$('download').disabled=!current;}
+}
+function csv(R){const lines=[['distribution','seed','hackers_m','systems_n','theoretical_mean','theoretical_variance','average_sample_mean','average_sample_variance','average_SS_over_n','expected_SS_over_n','sd_sample_means','theoretical_sd_means','sd_sample_variances','theoretical_sd_variances']];for(const r of R.rows)lines.push([R.config.kind,R.config.seed,R.config.m,r.n,R.L.mu,R.L.v,r.meansStats.mean,r.varsStats.mean,r.varsStats.mean*(r.n-1)/r.n,R.L.v*(r.n-1)/r.n,r.meansStats.sd,r.theory.meanSD,r.varsStats.sd,r.theory.varSD]);return lines.map(a=>a.join(',')).join('\r\n');}
+if(typeof document!=='undefined'){
+  $('settings').addEventListener('submit',run);$('checkpoint').addEventListener('change',renderSelected);$('quantity').addEventListener('change',renderSelected);
+  $('download').addEventListener('click',()=>{if(!current)return;const url=URL.createObjectURL(new Blob([csv(current)],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='welford-sampling-results.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+  run();
+}
+if(typeof module!=='undefined') module.exports={update,empty,variance,stats,law,theory,draw,rng,simulate,bins,csv};
+
+</script>
+</body></html>
