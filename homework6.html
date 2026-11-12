@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Riemann and Lebesgue numerical integration, normal CDF computation, interactive graphs and numerical comparisons."><title>Homework 5 — Numerical integration and the normal CDF</title><style>
+*{box-sizing:border-box}
+body{margin:0;color:#20252b;background:#fff;font:16px/1.65 system-ui,Arial,sans-serif}
+main{max-width:860px;margin:auto;padding:36px 22px 60px}
+header{border-bottom:2px solid #255d78;padding-bottom:20px}
+h1{font-size:1.85rem;line-height:1.25;margin:8px 0 12px}
+h2{font-size:1.25rem;margin:30px 0 10px}h3{font-size:1rem;margin:20px 0 8px}
+p{margin:10px 0}.meta,small{color:#58636d}
+.formula{background:#f1f5f7;border-left:3px solid #255d78;padding:12px 16px}
+label{font-weight:600}input,button,select{font:inherit;padding:7px 10px;border:1px solid #aab6bd;border-radius:3px}
+input{width:110px}button{background:#255d78;color:white;cursor:pointer}select{background:white;color:#20252b;max-width:100%}
+button:disabled{opacity:.5;cursor:default}button.secondary{background:white;color:#255d78}
+:focus-visible{outline:3px solid #db9b36;outline-offset:3px}
+form,.controls{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:16px 0}
+.field{display:flex;flex-direction:column;gap:4px}.field label{font-size:.9rem}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:.9rem}
+th,td{padding:7px 9px;border-bottom:1px solid #dce2e6;text-align:left;vertical-align:top}th{background:#f1f5f7}
+caption{text-align:left;font-weight:600;margin-bottom:6px}.scroll{overflow-x:auto}
+canvas{display:block;width:100%;height:auto;border:1px solid #dce2e6;background:#fafcfd}
+.plot-scroll{overflow-x:auto}.plot-scroll canvas{min-width:570px}
+.legend{font-size:.85rem;color:#58636d}.blue{color:#255d78}.orange{color:#a75b17}
+.hist-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;min-width:720px}
+.hist-grid figure{margin:0}.hist-grid figcaption{font-size:.85rem;font-weight:600;margin-bottom:4px}
+summary{color:#225c7a;cursor:pointer;font-weight:600}details{margin:12px 0}
+.error{color:#a12020}footer{border-top:1px solid #dce2e6;margin-top:30px;padding-top:12px;font-size:.85rem;color:#58636d}
+@media(max-width:560px){main{padding:22px 16px}h1{font-size:1.55rem}th,td{padding:6px}}
+@media print{main{max-width:none;padding:0}form,button{display:none}.scroll,.plot-scroll{overflow:visible}h2,h3{break-after:avoid}canvas{break-inside:avoid}}
+
+pre{background:#f1f5f7;padding:14px 16px;overflow:auto;font:13px/1.6 ui-monospace,monospace;border:1px solid #dce2e6}code{font-family:ui-monospace,monospace;font-size:.9em}
+nav{display:flex;gap:20px;margin:16px 0}a{color:#255d78}svg.chart{display:block;width:100%;height:auto;background:#fafcfd;border:1px solid #dce2e6}figure{margin:16px 0}figcaption{font-size:.9rem;color:#58636d;margin-top:6px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}.pair figure{min-width:0}.result{border-left:3px solid #255d78;background:#f1f5f7;padding:12px 16px}.formula{overflow:auto}input.wide{width:145px}.nowrap{white-space:nowrap}td{font-variant-numeric:tabular-nums}.chart text{font-family:system-ui,Arial,sans-serif}.chart rect.bar:hover{opacity:1;stroke:#20252b;stroke-width:1}.chart circle:hover{r:6}button:hover{filter:brightness(.94)}
+@media(max-width:620px){.pair{grid-template-columns:1fr}nav{font-size:.9rem}h2{font-size:1.18rem}}@media print{details{display:block}nav,.controls{display:none}.pair{grid-template-columns:1fr 1fr}}
+
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0}.metric{background:#f1f5f7;padding:10px 13px}.metric strong{display:block;color:#255d78;font-size:1.1rem}.metric span{font-size:.8rem;color:#58636d}.chartbox{overflow:auto}.chartbox svg{min-width:560px}output{font-variant-numeric:tabular-nums}input[type=range]{width:180px}section{scroll-margin-top:20px}.note{font-size:.9rem;color:#58636d}.ok{color:#1b6b48}h1,h2{color:#255d78}.controls p{margin:0}nav{flex-wrap:wrap}.math{font-family:Georgia,serif;font-size:1.08em}.muted{color:#58636d}@media(max-width:560px){.metrics{grid-template-columns:1fr}.chartbox svg{min-width:510px}}
+
+[hidden]{display:none!important}
+</style></head><body><main><header><div class="meta">Statistics · Homework 5 · Kanan Ahadzade</div><h1>Numerical integration and the normal CDF</h1><p>I compare integration by domain and range partitions, then compute standard normal probabilities and examine the accuracy and cost of numerical methods.</p></header>
+<nav aria-label="Exercises"><a href="#exercise1">Exercise 1 · Riemann and Lebesgue</a><a href="#exercise2">Exercise 2 · Normal CDF</a><a href="#sources">References</a></nav>
+<noscript><p class="error">Enable JavaScript to run the experiments. The theory and conclusions remain readable below.</p></noscript>
+<section id="exercise1"><h2>Exercise 1 — Riemann and Lebesgue integration</h2>
+<h3>1. Two ways to approximate the same integral</h3>
+<p>I use length (Lebesgue measure λ) on each interval. For a domain partition into N equal subintervals, I take the midpoint of each subinterval as its representative:</p>
+<div class="formula math">Δx = (b − a)/N, &nbsp; xᵢ* = a + (i + ½)Δx<br>R<sub>N</sub> = Δx ∑<sub>i=0</sub><sup>N−1</sup> f(xᵢ*).</div>
+<p>For the range approach, all the selected functions are nonnegative. I partition [0, H] into K height bins of width h = H/K. For bounded functions, H is their maximum; for the unbounded example, I first use f<sub>H</sub> = min(f, H). Define:</p>
+<div class="formula math">Aⱼ = {x ∈ [a,b] : (j−1)h &lt; f<sub>H</sub>(x) ≤ jh}, &nbsp; j = 1, …, K<br>L<sub>K</sub> = ∑ (j−1)h λ(Aⱼ), &nbsp; U<sub>K</sub> = ∑ jh λ(Aⱼ)<br>B<sub>K</sub> = (L<sub>K</sub> + U<sub>K</sub>)/2.</div>
+<p>The zero level contributes zero. Each Aⱼ can contain several intervals. I approximate f by a simple function that is constant on each preimage, then sum height × measure. This implements range quantization, rather than integrating an inverse function. I compute λ(Aⱼ) from T(y) = λ{x : f<sub>H</sub>(x) &gt; y} as T((j−1)h) − T(jh).</p>
+<div class="formula math">L<sub>K</sub> ≤ ∫ f<sub>H</sub> dλ ≤ U<sub>K</sub>, &nbsp; U<sub>K</sub> − L<sub>K</sub> ≤ h(b−a)<br>|B<sub>K</sub> − ∫ f<sub>H</sub> dλ| ≤ h(b−a)/2.</div>
+<p>These bounds are mathematical bounds when preimage measures are exact; floating-point arithmetic adds rounding error. For sin(x)/x, I approximate boundaries by bisection. A bounded Riemann-integrable function is also Lebesgue-integrable with the same integral. As domain mesh and range-bin width tend to zero, both approximations therefore converge to that value.</p>
+<h3>2. Functions and reference integrals</h3>
+<div class="scroll"><table><thead><tr><th>Function and interval</th><th>Integral</th><th>Feature</th></tr></thead><tbody>
+<tr><td>sin(x), [0, π]</td><td>2</td><td>Smooth; two branches</td></tr><tr><td>x², [0, 1]</td><td>1/3</td><td>Smooth and convex</td></tr><tr><td>1 for x &lt; ½; 3 otherwise, [0, 1]</td><td>2</td><td>Jump discontinuity</td></tr><tr><td>|x − ½|, [0, 1]</td><td>1/4</td><td>Corner</td></tr><tr><td>1/√x, (0, 1]</td><td>2</td><td>Integrable singularity</td></tr><tr><td>1 for x &lt; ½; 0 otherwise, [0, 1]</td><td>1/2</td><td>Indicator function</td></tr><tr><td>sin(x)/x, [0, π], with f(0) = 1</td><td>Si(π) ≈ 1.851937051982466</td><td>Removable singularity</td></tr>
+</tbody></table></div>
+<p>The first six references follow by elementary integration or areas. I computed Si(π) independently with mpmath at 80 decimal digits <a href="#ref5">[5]</a>. A value assigned at a single point does not change a Lebesgue integral.</p>
+<h3>3. Interactive comparison</h3>
+<form id="integralForm"><div class="field"><label for="functionChoice">Function</label><select id="functionChoice"></select></div><div class="field"><label for="partitions">N = K (2–4096)</label><input id="partitions" type="number" min="2" max="4096" step="1" value="32" required></div><div class="field" id="capField" hidden><label for="cap">Height cap H</label><select id="cap"><option>8</option><option selected>32</option><option>128</option></select></div><button>Update comparison</button></form>
+<div id="integralResults" aria-live="polite"></div><p id="functionNote" class="note"></p>
+<div class="pair"><figure><div id="domainPlot"></div><figcaption>Domain partition: blue midpoint rectangles. Hover for values.</figcaption></figure><figure><div id="rangePlot"></div><figcaption>Range partition: orange horizontal layers over the corresponding preimages. Hover for heights and lengths.</figcaption></figure></div>
+<p id="plotNote" class="note"></p>
+<details><summary>How I compute preimage measures</summary><div class="scroll"><table><thead><tr><th>Function</th><th>T(y) = length{x : f(x) &gt; y}</th></tr></thead><tbody><tr><td>sin(x)</td><td>π − 2 arcsin(y), 0 ≤ y &lt; 1</td></tr><tr><td>x²</td><td>1 − √y, 0 ≤ y &lt; 1</td></tr><tr><td>Two-level step</td><td>1 if 0 ≤ y &lt; 1; ½ if 1 ≤ y &lt; 3; 0 otherwise</td></tr><tr><td>|x − ½|</td><td>1 − 2y, 0 ≤ y &lt; ½</td></tr><tr><td>1/√x</td><td>1 if 0 ≤ y &lt; 1; y⁻² if y ≥ 1</td></tr><tr><td>Indicator</td><td>½ if 0 ≤ y &lt; 1; 0 otherwise</td></tr><tr><td>sin(x)/x</td><td>Unique solution r ∈ [0,π] of sin(r)/r = y, for 0 &lt; y &lt; 1</td></tr></tbody></table></div><p>I set T(y) = 0 at or above the cap. For sinc, strict decrease follows because x cos(x) − sin(x) has derivative −x sin(x) &lt; 0 on (0, π). Bisection therefore identifies the unique boundary, with interval width at most π/2⁵² before rounding.</p></details>
+<h3>4. Convergence and computational efficiency</h3>
+<p>The graph and table use the selected function and cap, with N = K increasing. Absolute errors are measured against the full reference integral. Zero or sub-10⁻¹⁵ errors are drawn at 10⁻¹⁵ on the logarithmic plot. For a jump, try an odd N above to see the effect of partition alignment.</p>
+<div class="chartbox" id="convergencePlot"></div><div class="scroll" id="convergenceTable"></div>
+<p id="convergenceObservation" class="result"></p>
+<div class="controls"><button type="button" id="benchmark1">Measure computation time</button><button type="button" id="export1" class="secondary">Download convergence CSV</button></div><div id="benchmark1Result" aria-live="polite" class="note">Timing is measured on demand in this browser, excluding graph rendering.</div>
+<p>Midpoint integration uses N function evaluations and O(1) working memory. With analytic preimage formulas, the range method uses K+1 measure queries and O(1) working memory. These are not equal-cost operations: for example, arcsin is different from a polynomial evaluation. For sinc, each interior measure query requires 52 additional function evaluations. Both methods are linear in their partition counts, but range integration is not automatically faster. For a general function whose preimages are unknown, estimating those measures can be the main computational cost.</p>
+<p>For twice continuously differentiable functions with bounded second derivative, midpoint error is O(N⁻²). The range construction guarantees O(K⁻¹) error for bounded functions; particular examples may converge faster or exactly. Corners, jumps, alignment, and singularities affect the observed rates. Individual errors need not decrease at every partition count.</p>
+<details><summary>Core JavaScript methods</summary><pre><code>function midpoint(f, a, b, N) {
+  const h = (b-a)/N; let total = 0;
+  for (let i=0; i&lt;N; i++) total += f(a+(i+0.5)*h);
+  return h*total;
+}
+// T(y) = measure{x : min(f(x), H) &gt; y}; T(H) = 0.
+function byRange(T, H, K) {
+  const h=H/K; let lower=0, upper=0, prev=T(0);
+  for (let j=1; j&lt;=K; j++) {
+    const next=T(j*h), mass=prev-next;
+    lower+=(j-1)*h*mass; upper+=j*h*mass; prev=next;
+  }
+  return {lower, upper, estimate:(lower+upper)/2};
+}</code></pre></details>
+<h3>5. The unbounded example</h3>
+<p>For f(x) = 1/√x, the ordinary bounded-function Riemann definition on [0,1] does not apply. The improper integral exists and equals 2. I cap the heights to make the range experiment finite:</p>
+<div class="formula math">∫₀¹ min(x⁻¹ᐟ², H) dx = 2 − 1/H, &nbsp; H ≥ 1<br>∫₀¹ [x⁻¹ᐟ² − min(x⁻¹ᐟ², H)] dx = 1/H.</div>
+<p>At fixed H, increasing K approaches 2 − 1/H, not 2. Convergence to the full integral requires H → ∞ and H/K → 0; for example H = √K. The range estimate’s full-integral error is bounded by H/(2K) + 1/H, apart from numerical rounding. I report the uncorrected estimate and the residual separately so that truncation error is visible. A change of variable x = u² would remove this particular singularity and make the transformed integral ∫₀¹ 2 du trivial.</p>
+<h3>6. Pathological functions: what a numerical experiment can establish</h3>
+<div class="scroll"><table><thead><tr><th>Function on [0,1]</th><th>Riemann</th><th>Lebesgue</th></tr></thead><tbody><tr><td>Dirichlet: 1 on rationals; 0 on irrationals</td><td>Not integrable</td><td>Integral 0</td></tr><tr><td>Thomae: 1/q at reduced rational p/q; 0 on irrationals</td><td>Integrable; integral 0</td><td>Integral 0</td></tr></tbody></table></div>
+<p><strong>Dirichlet.</strong> Every nonempty interval contains rationals and irrationals. All lower Darboux sums are 0 and all upper sums are 1. Rational tags give Riemann sums of 1, while irrational tags give 0, even as the mesh tends to zero. The Lebesgue integral is 0 because the countable set of rationals has measure zero.</p>
+<p><strong>Thomae.</strong> For any ε &gt; 0, only finitely many reduced rationals in [0,1] have 1/q ≥ ε. I can cover them with intervals of arbitrarily small total length; outside those intervals the function is below ε. This makes upper sums arbitrarily small, while lower sums are zero. It is also zero almost everywhere, so its Lebesgue integral is zero.</p>
+<p>The next experiment uses <em>exact rational tags</em> (2i+1)/(2N), reducing their integer numerators and denominators with gcd. The irrational-tag column is a theoretical result, not a floating-point classification. A drawn finite sample of either function is not its complete graph.</p>
+<div class="scroll" id="pathologyTable"></div>
+<p class="result">My conclusion: both integration theories agree where the ordinary Riemann integral exists. Lebesgue integration also handles measurable functions such as Dirichlet’s. Numerical quadrature still needs information about the function; sampling alone cannot determine the measure of a rational or irrational level set.</p>
+</section>
+<section id="exercise2"><h2>Exercise 2 — Numerical computation of the normal CDF</h2>
+<h3>1. Density, probability, and cumulative area</h3>
+<div class="formula math">φ(x) = e<sup>−x²/2</sup>/√(2π), &nbsp; Φ(z) = ∫<sub>−∞</sub><sup>z</sup> φ(t) dt<br>Φ(0) = ½, &nbsp; Φ(−z) = 1 − Φ(z), &nbsp; P(a &lt; Z ≤ b) = Φ(b) − Φ(a).</div>
+<p>I compute standard normal probabilities on −8 ≤ z ≤ 8. For a general normal variable X with mean μ and standard deviation σ &gt; 0, I first standardize using z = (x − μ)/σ. The professor’s supplied notes explain the density, CDF, symmetry, and series approach <a href="#ref1">[1]</a>.</p>
+<h3>2. My numerical methods</h3>
+<p>My primary method is <strong>adaptive Simpson integration</strong>. I also implement composite trapezoidal and Simpson rules for comparison. To preserve very small probabilities, I compute the smaller tail directly:</p>
+<div class="formula math">Q(a) ≈ ∫<sub>a</sub><sup>12</sup> φ(t) dt, &nbsp; a = |z|<br>Φ(z) = Q(|z|) for z &lt; 0; &nbsp; Φ(z) = 1 − Q(z) for z &gt; 0.</div>
+<p>The omitted tail satisfies ∫₁₂<sup>∞</sup> φ(t)dt &lt; φ(12)/12 &lt; 1.8 × 10⁻³³. This follows from t/12 ≥ 1 for t ≥ 12 and ∫₁₂<sup>∞</sup> tφ(t)dt = φ(12). Thus tail truncation is negligible on the supported range. Computing Q directly avoids subtracting two nearly equal numbers for negative z. I also display Q(|z|) for positive z, where Φ(z) rounds close to 1.</p>
+<div class="formula math">T<sub>N</sub> = (h/2)[f(a) + 2∑<sub>i=1</sub><sup>N−1</sup>f(a+ih) + f(b)]<br>S<sub>N</sub> = (h/3)[f(a) + 4∑<sub>odd i</sub>f(a+ih) + 2∑<sub>even i, 0&lt;i&lt;N</sub>f(a+ih) + f(b)]</div>
+<p>Here h = (b−a)/N and Simpson requires even N. On a smooth fixed interval, the errors are O(N⁻²) and O(N⁻⁴), respectively. Both use N+1 density evaluations.</p>
+<p>For adaptive Simpson, I compare one panel S with its two half-panels S₂. The estimated local error is |S₂−S|/15; I accept S₂+(S₂−S)/15 when it meets the local budget, otherwise subdivide again and reuse existing evaluations. I start with intervals no longer than 1, use a 32-panel pilot to set an approximate relative tolerance for the small tail, and allow 20 further levels. The estimate is an asymptotic error indicator, not a rigorous floating-point guarantee; independent checks below test the actual accuracy.</p>
+<h3>3. Interactive probability calculator</h3>
+<form id="normalForm"><div class="field"><label for="z">z (−8 to 8)</label><input id="z" type="number" min="-8" max="8" step="any" value="1.96" required></div><div class="field"><label for="normalN">Fixed-rule panels</label><select id="normalN"><option>16</option><option>32</option><option>64</option><option selected>128</option><option>256</option><option>512</option><option>1024</option></select></div><div class="field"><label for="tolerance">Adaptive relative tolerance</label><select id="tolerance"><option value="1e-6">10⁻⁶</option><option value="1e-8">10⁻⁸</option><option value="1e-10" selected>10⁻¹⁰</option><option value="1e-12">10⁻¹²</option></select></div><button>Calculate</button></form>
+<div class="controls"><label for="zSlider">Explore z</label><input id="zSlider" type="range" min="-8" max="8" step=".01" value="1.96"><output id="sliderValue">1.96</output></div>
+<div id="normalResults" aria-live="polite"></div><div class="pair"><figure><div id="densityPlot"></div><figcaption>Density φ(x). Shaded area corresponds to Φ(z); the drawing shows [−8,8].</figcaption></figure><figure><div id="cdfPlot"></div><figcaption>CDF Φ(x), with the selected cumulative probability marked.</figcaption></figure></div><div class="scroll" id="methodTable"></div>
+<h3>4. Trusted web reference and independent accuracy checks</h3>
+<p>I use the <a href="https://www.itl.nist.gov/div898/handbook/eda/section3/eda3671.htm" target="_blank" rel="noopener">NIST standard normal table</a> <a href="#ref2">[2]</a> as the requested web reference. Its entries give area from 0 to |z|, so I add that area to ½ for positive z and subtract it for negative z. The table is rounded to five decimal places: agreement within 5 × 10⁻⁶ is appropriate, but does not validate twelve digits.</p>
+<div class="scroll" id="nistTable"></div>
+<p>For a stricter, separate check, I generated the following reference values using <code>mpmath</code> with 80-decimal-digit arithmetic, then rounded them for JavaScript. They are not copied from NIST’s five-decimal table. The current adaptive result is compared with each stored reference; relative error is assessed on Q(|z|), avoiding a misleading comparison of numbers almost equal to 1.</p>
+<details><summary>Reproduce the independent reference values</summary><pre><code>import mpmath as mp
+mp.mp.dps = 80
+for z in [-8, -6, -4, -3, -2, -1.96, -1, -0.5,
+          0, 0.5, 1, 1.53, 1.96, 2, 3, 4, 6, 8]:
+    x = mp.mpf(str(z))
+    print(z, mp.nstr(mp.erfc(-x/mp.sqrt(2))/2, 30),
+          mp.nstr(mp.erfc(abs(x)/mp.sqrt(2))/2, 30))
+</code></pre></details>
+<div class="scroll" id="precisionTable"></div><p id="normalObservation" class="result"></p>
+<h3>5. Convergence and efficiency</h3>
+<p>The following experiment fixes z = −1.96, whose reference probability is approximately 0.0249978951482204, and doubles the panel count. Errors use the independent high-precision reference, not the rounded web table.</p><div class="chartbox" id="normalConvergencePlot"></div><div class="scroll" id="normalConvergenceTable"></div>
+<div class="controls"><button type="button" id="benchmark2">Compare method timings</button><button type="button" id="export2" class="secondary">Download CDF checks CSV</button></div><div id="benchmark2Result" class="note" aria-live="polite">Timing uses the current z, panel count, and tolerance. Function evaluations and series terms are reported above.</div>
+<p>At a fixed panel count, Simpson generally gives substantially smaller error than the trapezoidal rule for this smooth density. Adaptive integration concentrates evaluations where refinement is needed, but its recursion and error checks add overhead. A fixed rule can therefore be faster at modest accuracy. Browser timings depend on the machine, timer resolution, and JavaScript optimization; they are measurements, not universal speed rankings.</p>
+<h3>6. Why no elementary formula? Liouville’s theorem</h3>
+<p>An elementary expression uses finitely many algebraic operations, algebraic functions, exponentials, logarithms, and their compositions (including trigonometric functions). Liouville’s theorem on elementary integration restricts the form of possible elementary antiderivatives. Its exponential-integrand criterion implies that an elementary antiderivative of e<sup>−x²/2</sup> would require a rational function R satisfying <a href="#ref3">[3]</a>:</p>
+<div class="formula math">R′(x) − xR(x) = 1.</div>
+<p>A finite pole of R of order m would create a pole of order m+1 in R′ that −xR cannot cancel. Therefore R has no finite poles and must be a polynomial. If a nonzero R has degree d, then −xR has degree d+1, while R′ has smaller degree, so their sum cannot be 1. The zero polynomial also fails. Hence no such rational R exists, and no elementary antiderivative exists. This is Liouville’s theorem from differential algebra, not the bounded-entire-function theorem from complex analysis.</p>
+<h3>7. Exact special functions and practical numerical evaluation</h3>
+<div class="formula math">erf(u) = (2/√π) ∫₀<sup>u</sup> e<sup>−t²</sup> dt<br>Φ(z) = ½[1 + erf(z/√2)] = ½ erfc(−z/√2).</div>
+<p>The substitution t = √2u gives this exact representation using the error function <a href="#ref4">[4]</a>. Naming the special function does not supply its decimal value: software still evaluates it using numerical algorithms. Robust implementations often choose series, rational approximations, or asymptotic methods according to the argument. erfc is especially useful for small tail probabilities.</p>
+<p>I additionally implement the power series obtained by integrating the exponential series term by term:</p>
+<div class="formula math">Φ(z) = ½ + (1/√(2π)) ∑<sub>k=0</sub><sup>∞</sup> (−1)ᵏ z<sup>2k+1</sup> / [2ᵏ k! (2k+1)]<br>a₀ = z, &nbsp; a<sub>k+1</sub> = −aₖ z²(2k+1) / [2(k+1)(2k+3)].</div>
+<p>The series converges for every finite real z mathematically. In floating-point arithmetic, large alternating terms can cancel and destroy accuracy for large |z|. I restrict this comparison to |z| ≤ 4, use compensated summation, and stop when the next term is decreasing and contributes at most 10⁻¹². The displayed next-term bound concerns series truncation only; it does not bound rounding error. Outside this comparison range I use the tail-integration methods.</p>
+<details><summary>Core fixed-rule implementation</summary><pre><code>const phi = x =&gt; Math.exp(-x*x/2)/Math.sqrt(2*Math.PI);
+function simpson(f, a, b, N) { // N is positive and even
+  const h=(b-a)/N; let sum=f(a)+f(b);
+  for (let i=1; i&lt;N; i++) sum+=(i%2 ? 4 : 2)*f(a+i*h);
+  return h*sum/3;
+}
+function normalCDF(z, N=256) { // supported range: -8 ≤ z ≤ 8
+  if (z===0) return 0.5;
+  const q=simpson(phi, Math.abs(z), 12, N);
+  return z&lt;0 ? q : 1-q;
+}</code></pre><p>The page’s source also contains the adaptive implementation, including evaluation reuse, an error estimate, and a depth limit.</p></details>
+<p class="result">My conclusion: the CDF has an exact definition and an exact special-function representation, yet practical probabilities require numerical evaluation. Accuracy depends on discretization, stopping rules, truncation, and floating-point stability. Independent reference values and cost measurements are essential to choosing a method.</p>
+</section>
+<section id="sources"><h2>References</h2><ol>
+<li id="ref1"><a href="https://faculty.etsu.edu/gardnerr/4047/notes-Hogg-McKean-Craig/Hogg-McKean-Craig-3-4.pdf" target="_blank" rel="noopener">R. Gardner, Section 3.4: The Normal Distribution</a>, notes based on Hogg, McKean and Craig; supplied with the assignment. Particularly pp. 5–6 on non-elementary integration and series.</li>
+<li id="ref2"><a href="https://www.itl.nist.gov/div898/handbook/eda/section3/eda3671.htm" target="_blank" rel="noopener">NIST/SEMATECH e-Handbook: Standard Normal CDF Table</a>. Five-decimal area values used in the web-reference comparison.</li>
+<li id="ref3"><a href="https://math.stanford.edu/~conrad/papers/elemint.pdf" target="_blank" rel="noopener">B. Conrad, Impossibility Theorems for Elementary Integration</a>. Liouville’s criterion and Gaussian integrals.</li>
+<li id="ref4">NIST Digital Library of Mathematical Functions: <a href="https://dlmf.nist.gov/7.2" target="_blank" rel="noopener">§7.2, definitions of erf and erfc</a>; <a href="https://dlmf.nist.gov/7.6" target="_blank" rel="noopener">§7.6, series expansions</a>.</li>
+<li id="ref5"><a href="https://mpmath.org/doc/current/functions/expintegrals.html" target="_blank" rel="noopener">mpmath documentation: Exponential Integrals and Error Functions</a>. Independent 80-digit erfc and Si reference calculations.</li>
+</ol><p class="note">References accessed 8 November 2026. All interactive calculations run locally in this page. No installation or internet connection is needed to run the experiments.</p></section>
+<footer>Statistics · Kanan Ahadzade · Numerical integration and the normal CDF</footer>
+</main><script>'use strict';
+const INV=Math.sqrt(1/(2*Math.PI));
+const phi=x=>INV*Math.exp(-x*x/2);
+const sinc=x=>x===0?1:Math.sin(x)/x;
+function sincRoot(y){if(y<=0)return Math.PI;if(y>=1)return 0;let a=0,b=Math.PI;for(let i=0;i<52;i++){let m=(a+b)/2;if(sinc(m)>y)a=m;else b=m;}return(a+b)/2;}
+const FUNCS=[
+{id:'sin',name:'sin(x)',a:0,b:Math.PI,max:1,exact:2,f:Math.sin,tail:y=>y<0?Math.PI:y>=1?0:Math.PI-2*Math.asin(y),intervals:y=>y>=1?[]:[[Math.asin(Math.max(0,y)),Math.PI-Math.asin(Math.max(0,y))]],note:'The preimage of a height band has two components. I measure both, rather than pretending that sine has a single inverse on [0, π].'},
+{id:'square',name:'x²',a:0,b:1,max:1,exact:1/3,f:x=>x*x,tail:y=>y<0?1:y>=1?0:1-Math.sqrt(y),intervals:y=>y>=1?[]:[[Math.sqrt(Math.max(0,y)),1]],note:'The midpoint rule has absolute error 1/(12N²). My range method instead quantizes output values; its guaranteed error depends on the range-bin width.'},
+{id:'step',name:'1 if x < ½; 3 otherwise',a:0,b:1,max:3,exact:2,f:x=>x<.5?1:3,tail:y=>y<1?1:y<3?.5:0,intervals:y=>y<1?[[0,1]]:y<3?[[.5,1]]:[],note:'With even N the midpoint rule resolves this jump exactly. With odd N the midpoint at ½ takes the value 3 and introduces error 1/N. Uniform height bins need not align with the two values; grouping the exact level sets would give the integral exactly.'},
+{id:'abs',name:'|x − ½|',a:0,b:1,max:.5,exact:.25,f:x=>Math.abs(x-.5),tail:y=>y<0?1:y>=.5?0:1-2*y,intervals:y=>y>=.5?[]:[[0,.5-Math.max(0,y)],[.5+Math.max(0,y),1]],note:'The graph is piecewise linear. Even domain partitions align with the corner and give an exact midpoint integral. The range method is also exact here apart from rounding, because the preimage measure decreases linearly with height.'},
+{id:'singular',name:'1/√x',a:0,b:1,max:32,exact:2,f:x=>1/Math.sqrt(x),tail:y=>y<1?1:1/(y*y),intervals:y=>[[0,y<1?1:1/(y*y)]],note:'This is an improper Riemann integral and a finite Lebesgue integral. The midpoint rule avoids x = 0 but converges slowly. The range method uses a height cap H and reports its missing area separately.'},
+{id:'indicator',name:'1 if x < ½; 0 otherwise',a:0,b:1,max:1,exact:.5,f:x=>x<.5?1:0,tail:y=>y<0?1:y<1?.5:0,intervals:y=>y>=1?[]:[[0,.5]],note:'A single jump does not prevent Riemann integrability. Even N resolves the jump exactly; odd N gives midpoint error 1/(2N). The positive level set has length ½ and the zero level contributes no area.'},
+{id:'sinc',name:'sin(x)/x, with f(0) = 1',a:0,b:Math.PI,max:1,exact:1.8519370519824662,f:sinc,tail:sincRoot,intervals:y=>y>=1?[]:[[0,sincRoot(y)]],note:'I fill the removable singularity with its limit f(0) = 1. The reference is Si(π), evaluated independently with mpmath. For each nontrivial height I locate its preimage boundary using 52 bisection steps; this extra work is included in the efficiency comparison.'}
+];
+function midpoint(f,a,b,n){let s=0,h=(b-a)/n;for(let i=0;i<n;i++)s+=f(a+(i+.5)*h);return s*h;}
+function rangeIntegral(o,k,H=32){
+ const cap=o.id==='singular'?H:o.max,h=cap/k,T=y=>y>=cap?0:o.tail(y);
+ let prev=T(0),lo=0,hi=0;
+ for(let j=1;j<=k;j++){const next=T(j*h),mass=Math.max(0,prev-next);lo+=(j-1)*h*mass;hi+=j*h*mass;prev=next;}
+ return{value:(lo+hi)/2,lo,hi,cap,gap:hi-lo,residual:o.id==='singular'?1/H:0};
+}
+function quadrature(f,a,b,n,method='simpson'){
+ const h=(b-a)/n;let s=f(a)+f(b);
+ for(let i=1;i<n;i++)s+=(method==='simpson'?(i%2?4:2):2)*f(a+i*h);
+ return s*h/(method==='simpson'?3:2);
+}
+function adaptiveTail(a,tol=1e-10){
+ let calls=0,estimate=0,limited=false;const f=x=>{calls++;return phi(x);};
+ const pilot=quadrature(f,a,12,32),eps=tol*pilot;
+ function rec(l,r,fl,fm,fr,whole,budget,depth){
+  const m=(l+r)/2,u=f((l+m)/2),v=f((m+r)/2);
+  const left=(m-l)*(fl+4*u+fm)/6,right=(r-m)*(fm+4*v+fr)/6,d=left+right-whole;
+  if(Math.abs(d)<=15*budget||depth===0){if(depth===0&&Math.abs(d)>15*budget)limited=true;estimate+=Math.abs(d)/15;return left+right+d/15;}
+  return rec(l,m,fl,u,fm,left,budget/2,depth-1)+rec(m,r,fm,v,fr,right,budget/2,depth-1);
+ }
+ let value=0,parts=Math.ceil(12-a);
+ for(let j=0;j<parts;j++){const l=a+(12-a)*j/parts,r=a+(12-a)*(j+1)/parts,m=(l+r)/2,fl=f(l),fm=f(m),fr=f(r);value+=rec(l,r,fl,fm,fr,(r-l)*(fl+4*fm+fr)/6,eps/parts,20);}
+ return{value,calls,estimate,limited};
+}
+function cdf(z,method='adaptive',n=128,tol=1e-10){
+ if(!Number.isFinite(z)||Math.abs(z)>8)throw Error('This experiment supports finite z in [−8, 8].');
+ if(z===0)return{value:.5,tail:.5,calls:0,estimate:0,limited:false};
+ const a=Math.abs(z),q=method==='adaptive'?adaptiveTail(a,tol):{value:quadrature(phi,a,12,n,method),calls:n+1,estimate:null,limited:false};
+ return{value:z<0?q.value:1-q.value,tail:q.value,calls:q.calls,estimate:q.estimate,limited:q.limited};
+}
+function cdfSeries(z,tol=1e-12){
+ if(Math.abs(z)>4)return null;
+ let term=z,sum=0,c=0,k=0;
+ while(k<300){const y=term-c,t=sum+y;c=(t-sum)-y;sum=t;const next=-term*z*z*(2*k+1)/(2*(k+1)*(2*k+3));k++;if(Math.abs(next)*INV<=tol&&Math.abs(next)<=Math.abs(term))return{value:.5+INV*sum,terms:k,bound:Math.abs(next)*INV};term=next;}
+ return{value:.5+INV*sum,terms:k,bound:NaN};
+}
+function gcd(a,b){while(b){let c=a%b;a=b;b=c;}return a;}
+function thomaeMidpoint(n){let s=0;for(let i=0;i<n;i++)s+=gcd(2*i+1,2*n)/(2*n);return s/n;}
+if(typeof module!=='undefined')module.exports={FUNCS,midpoint,rangeIntegral,quadrature,cdf,cdfSeries,phi,thomaeMidpoint};
+
+const REFS=[{"z": -8, "value": 6.220960574271784e-16, "tail": 6.220960574271784e-16}, {"z": -6, "value": 9.86587645037698e-10, "tail": 9.86587645037698e-10}, {"z": -4, "value": 3.1671241833119924e-05, "tail": 3.1671241833119924e-05}, {"z": -3, "value": 0.0013498980316300946, "tail": 0.0013498980316300946}, {"z": -2, "value": 0.02275013194817921, "tail": 0.02275013194817921}, {"z": -1.96, "value": 0.024997895148220435, "tail": 0.024997895148220435}, {"z": -1, "value": 0.15865525393145705, "tail": 0.15865525393145705}, {"z": -0.5, "value": 0.3085375387259869, "tail": 0.3085375387259869}, {"z": 0, "value": 0.5, "tail": 0.5}, {"z": 0.5, "value": 0.6914624612740131, "tail": 0.3085375387259869}, {"z": 1, "value": 0.8413447460685429, "tail": 0.15865525393145705}, {"z": 1.53, "value": 0.9369916355360216, "tail": 0.06300836446397842}, {"z": 1.96, "value": 0.9750021048517795, "tail": 0.024997895148220435}, {"z": 2, "value": 0.9772498680518208, "tail": 0.02275013194817921}, {"z": 3, "value": 0.9986501019683699, "tail": 0.0013498980316300946}, {"z": 4, "value": 0.9999683287581669, "tail": 3.1671241833119924e-05}, {"z": 6, "value": 0.9999999990134123, "tail": 9.86587645037698e-10}, {"z": 8, "value": 0.9999999999999993, "tail": 6.220960574271784e-16}];
+
+const $=id=>document.getElementById(id),BLUE='#255d78',ORANGE='#a75b17',GREEN='#35745b';
+const fmt=x=>!Number.isFinite(x)?'—':x===0?'0':Math.abs(x)<1e-5||Math.abs(x)>=1e5?x.toExponential(5):Number(x.toPrecision(10)).toString();
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const table=(heads,rows,caption='')=>`<table>${caption?`<caption>${caption}</caption>`:''}<thead><tr>${heads.map(x=>`<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+function frame(title,x0,x1,y0,y1,w=390,h=280,xlabel='x',ylabel='f(x)'){
+ const l=56,r=w-18,t=24,b=h-48,X=x=>l+(x-x0)/(x1-x0)*(r-l),Y=y=>b-(y-y0)/(y1-y0)*(b-t),clip='clip'+(++frame.id);
+ let s=`<svg class="chart" role="img" aria-label="${esc(title)}" viewBox="0 0 ${w} ${h}"><title>${esc(title)}</title><defs><clipPath id="${clip}"><rect x="${l}" y="${t}" width="${r-l}" height="${b-t}"/></clipPath></defs>`;
+ for(let i=0;i<=4;i++){let x=x0+(x1-x0)*i/4,y=y0+(y1-y0)*i/4;s+=`<path d="M${l},${Y(y)}H${r}" stroke="#dce2e6"/><text x="${l-7}" y="${Y(y)+4}" text-anchor="end" font-size="11" fill="#58636d">${Number(y.toPrecision(3))}</text><text x="${X(x)}" y="${b+20}" text-anchor="middle" font-size="11" fill="#58636d">${Number(x.toPrecision(3))}</text>`;}
+ s+=`<path d="M${l},${t}V${b}H${r}" fill="none" stroke="#84949e"/><text x="${(l+r)/2}" y="${h-8}" text-anchor="middle" font-size="12">${xlabel}</text><text x="${l}" y="15" font-size="12">${ylabel}</text><g clip-path="url(#${clip})">`;
+ return{X,Y,l,r,t,b,start:s,end:'</g></svg>'};
+}frame.id=0;
+function path(points,F,color,width=2){return`<path d="${points.map((p,i)=>`${i?'L':'M'}${F.X(p[0]).toFixed(3)},${F.Y(p[1]).toFixed(3)}`).join(' ')}" fill="none" stroke="${color}" stroke-width="${width}"/>`;}
+function rect(F,x1,y1,x2,y2,color,tip){return`<rect x="${F.X(x1)}" y="${F.Y(y2)}" width="${Math.max(0,F.X(x2)-F.X(x1))}" height="${Math.max(0,F.Y(y1)-F.Y(y2))}" fill="${color}" fill-opacity=".28" stroke="${color}" stroke-width=".5"><title>${esc(tip)}</title></rect>`;}
+function curve(o,n=600){let pts=[];for(let i=0;i<=n;i++){let x=o.a+(o.b-o.a)*i/n;pts.push([x,o.id==='singular'&&i===0?1e4:o.f(x)]);}return pts;}
+function drawIntegral(o,N,H){
+ let n=Math.min(N,64),cap=o.id==='singular'?H:o.max,F=frame('Riemann midpoint rectangles',o.a,o.b,0,cap*1.1),G=frame('Lebesgue range quantization and preimages',o.a,o.b,0,cap*1.1),s=F.start,g=G.start,h=(o.b-o.a)/n,dy=cap/n;
+ for(let i=0;i<n;i++){let x=o.a+i*h,y=o.f(x+h/2);s+=rect(F,x,0,x+h,y,BLUE,`x in [${fmt(x)}, ${fmt(x+h)}], midpoint height ${fmt(y)}, area ${fmt(h*y)}`);}
+ for(let j=0;j<n;j++){for(let half=0;half<2;half++){const y=(j+half)*dy,sets=y>=cap?[]:o.intervals(y);for(const [a,b] of sets)g+=rect(G,a,(j+half/2)*dy,b,(j+(half+1)/2)*dy,ORANGE,`Height band ${fmt(j*dy)}–${fmt((j+1)*dy)}; superlevel ${fmt(y)}, interval length ${fmt(b-a)}`);}}
+ const p=curve(o);$('domainPlot').innerHTML=s+path(p,F,BLUE)+F.end;$('rangePlot').innerHTML=g+path(p,G,ORANGE)+G.end;
+ $('plotNote').textContent=`Both drawings use ${n} partitions${n<N?' for readability; the numerical results use all '+N:''}. The horizontal half-layers have total area equal to the range midpoint estimate at the displayed resolution.${o.id==='singular'?' The original curve rises beyond the visible height near zero; the orange approximation is capped at H.':''}`;
+}
+function logplot(id,title,xs,sets){
+ let logs=sets.flatMap(s=>s.values.map(y=>Math.log10(Math.max(1e-15,y)))),low=Math.floor(Math.min(...logs)),high=Math.ceil(Math.max(...logs));if(low===high)high++;
+ const F=frame(title,Math.log2(xs[0]),Math.log2(xs.at(-1)),low,high,760,300,'log₂(partition count)','log₁₀(absolute error)');let s=F.start;
+ sets.forEach(a=>{let pts=xs.map((x,i)=>[Math.log2(x),Math.log10(Math.max(1e-15,a.values[i]))]);s+=path(pts,F,a.color);pts.forEach((p,i)=>s+=`<circle cx="${F.X(p[0])}" cy="${F.Y(p[1])}" r="3" fill="${a.color}"><title>${a.name}: N=${xs[i]}, error=${fmt(a.values[i])}</title></circle>`);});
+ $(id).innerHTML=s+F.end+`<p class="legend">${sets.map(a=>`<span style="color:${a.color}">● ${a.name}</span>`).join(' &nbsp; ')}</p>`;
+}
+let convergenceRows=[],normalRows=[],currentFunction=FUNCS[0];
+function updateIntegral(){
+ const o=FUNCS[Number($('functionChoice').value)],N=Number($('partitions').value),H=Number($('cap').value);if(!Number.isInteger(N)||N<2||N>4096)return;currentFunction=o;
+ $('capField').hidden=o.id!=='singular';const r=midpoint(o.f,o.a,o.b,N),l=rangeIntegral(o,N,H);
+ $('integralResults').innerHTML=`<div class="metrics"><div class="metric"><span>Reference integral</span><strong>${fmt(o.exact)}</strong></div><div class="metric"><span>Riemann midpoint</span><strong>${fmt(r)}</strong><span>Absolute error ${fmt(Math.abs(r-o.exact))}</span></div><div class="metric"><span>Range midpoint</span><strong>${fmt(l.value)}</strong><span>Absolute error ${fmt(Math.abs(l.value-o.exact))}</span></div></div><p class="note">Range bounds for ${l.residual?'the capped function':'the integral'}: [${fmt(l.lo)}, ${fmt(l.hi)}].${l.residual?` Missing area from the height cap: ${fmt(l.residual)}. Full-integral bounds after adding this exact residual: [${fmt(l.lo+l.residual)}, ${fmt(l.hi+l.residual)}].`:''}</p>`;
+ $('functionNote').textContent=o.note;drawIntegral(o,N,H);
+ const ns=[8,16,32,64,128,256,512,1024,2048];convergenceRows=ns.map(n=>{let r=midpoint(o.f,o.a,o.b,n),l=rangeIntegral(o,n,H);return[n,r,l.value,Math.abs(r-o.exact),Math.abs(l.value-o.exact),l.hi-l.lo];});
+ $('convergenceTable').innerHTML=table(['N = K','Domain estimate','Range estimate','Domain error','Range error','Range bound width'],convergenceRows.map(r=>r.map(fmt)),'Increasing resolution for '+o.name);
+ logplot('convergencePlot','Integration error as resolution increases',ns,[{name:'Domain midpoint',color:BLUE,values:convergenceRows.map(r=>r[3])},{name:'Range midpoint',color:ORANGE,values:convergenceRows.map(r=>r[4])}]);
+ const first=convergenceRows[0],last=convergenceRows.at(-1);$('convergenceObservation').textContent=`For ${o.name}, increasing N = K from 8 to 2048 changes the domain error from ${fmt(first[3])} to ${fmt(last[3])}, and the range error from ${fmt(first[4])} to ${fmt(last[4])}. ${o.id==='singular'?`At H = ${H}, the range limit retains a truncation error of ${fmt(1/H)}; increase H and K together to remove it.`:o.id==='step'||o.id==='indicator'?'All counts in this table are even, so the domain partition resolves the jump. Odd counts in the calculator expose the alignment effect.':'The two methods target the same reference integral, but their finite-resolution errors differ.'}`;
+ $('benchmark1Result').textContent='Timing is measured on demand in this browser, excluding graph rendering.';
+}
+function drawNormal(z){
+ let F=frame('Standard normal density and cumulative shaded area',-8,8,0,.44,390,280,'x','φ(x)'),G=frame('Standard normal cumulative distribution function',-8,8,0,1,390,280,'x','Φ(x)'),pts=[],cpts=[];
+ for(let i=0;i<=240;i++){let x=-8+16*i/240;pts.push([x,phi(x)]);cpts.push([x,cdf(x,'simpson',512).value]);}
+ let area=[];for(let i=0;i<=200;i++){let x=-8+(z+8)*i/200;area.push([x,phi(x)]);}
+ let areaD=`M${F.X(-8)},${F.Y(0)} `+area.map(p=>`L${F.X(p[0])},${F.Y(p[1])}`).join(' ')+` L${F.X(z)},${F.Y(0)}Z`;
+ $('densityPlot').innerHTML=F.start+`<path d="${areaD}" fill="${BLUE}" fill-opacity=".25"/>`+path(pts,F,BLUE)+`<path d="M${F.X(z)},${F.Y(0)}V${F.Y(phi(z))}" stroke="${ORANGE}" stroke-width="2"/>`+F.end;
+ let v=cdf(z,'adaptive',128,Number($('tolerance').value)).value;
+ $('cdfPlot').innerHTML=G.start+path(cpts,G,BLUE)+`<path d="M${G.X(z)},${G.Y(0)}V${G.Y(v)}H${G.X(-8)}" fill="none" stroke="${ORANGE}" stroke-dasharray="4 3"/><circle cx="${G.X(z)}" cy="${G.Y(v)}" r="4" fill="${ORANGE}"><title>Φ(${z}) = ${fmt(v)}</title></circle>`+G.end;
+}
+const NIST=[[-3,.49865],[-2,.47725],[-1.96,.47500],[-1,.34134],[-.5,.19146],[0,0],[.5,.19146],[1,.34134],[1.53,.43699],[1.96,.47500],[2,.47725],[3,.49865]];
+function updateNormal(){
+ const z=Number($('z').value),n=Number($('normalN').value),tol=Number($('tolerance').value);if(!Number.isFinite(z)||Math.abs(z)>8||$('z').value==='')return;
+ $('sliderValue').value=z;$('zSlider').value=z;
+ let a=cdf(z,'adaptive',n,tol),t=cdf(z,'trapezoid',n),s=cdf(z,'simpson',n),p=cdfSeries(z);
+ $('normalResults').innerHTML=`<div class="metrics"><div class="metric"><span>Adaptive Φ(${z})</span><strong>${fmt(a.value)}</strong></div><div class="metric"><span>Small tail Q(|z|)</span><strong>${fmt(a.tail)}</strong></div><div class="metric"><span>Density evaluations</span><strong>${a.calls}</strong><span>Includes pilot and refinement</span></div></div>`;
+ $('methodTable').innerHTML=table(['Method','CDF estimate','Work','Error indicator'],[['Adaptive Simpson',fmt(a.value),a.calls+' evaluations',a.limited?'Depth limit reached':fmt(a.estimate)+' estimated absolute error'],['Composite Simpson',fmt(s.value),s.calls+' evaluations','O(N⁻⁴) on smooth intervals'],['Composite trapezoidal',fmt(t.value),t.calls+' evaluations','O(N⁻²) on smooth intervals'],['Power series',p?fmt(p.value):'Outside comparison range',p?p.terms+' terms':'—',p?'Next-term bound '+fmt(p.bound):'Restricted to |z| ≤ 4']]);
+ drawNormal(z);
+ $('nistTable').innerHTML=table(['z','NIST-derived Φ(z)','Adaptive Φ(z)','Difference','Within 5 × 10⁻⁶?'],NIST.map(([x,area])=>{let ref=.5+Math.sign(x)*area,v=cdf(x,'adaptive',n,tol).value,e=Math.abs(v-ref);return[x,ref.toFixed(5),fmt(v),fmt(e),e<=5e-6+1e-15?'Yes':'No'];}),'Comparison with the NIST web table');
+ normalRows=REFS.map(r=>{let v=cdf(r.z,'adaptive',n,tol);return[r.z,r.value,v.value,Math.abs(v.value-r.value),r.tail,v.tail,Math.abs(v.tail-r.tail)/r.tail,v.calls];});
+ $('precisionTable').innerHTML=table(['z','Independent Φ(z)','Adaptive Φ(z)','Absolute CDF error','Relative small-tail error'],normalRows.map(r=>[r[0],fmt(r[1]),fmt(r[2]),fmt(r[3]),fmt(r[6])]),'Independent high-precision benchmark');
+ const maxAbs=Math.max(...normalRows.map(r=>r[3])),maxRel=Math.max(...normalRows.map(r=>r[6]));$('normalObservation').textContent=`At requested relative tolerance ${tol}, the largest observed absolute CDF error across these ${normalRows.length} points is ${fmt(maxAbs)}; the largest relative small-tail error is ${fmt(maxRel)}. These are measured checks at the listed points, not a uniform proof for every real argument.`;
+ const ns=[8,16,32,64,128,256,512,1024],ref=REFS.find(r=>r.z===-1.96).value,rows=ns.map(n=>{let t=cdf(-1.96,'trapezoid',n),s=cdf(-1.96,'simpson',n);return[n,Math.abs(t.value-ref),Math.abs(s.value-ref),n+1];});
+ logplot('normalConvergencePlot','Normal CDF quadrature convergence at z = −1.96',ns,[{name:'Trapezoidal',color:ORANGE,values:rows.map(r=>r[1])},{name:'Simpson',color:BLUE,values:rows.map(r=>r[2])}]);
+ $('normalConvergenceTable').innerHTML=table(['Panels N','Trapezoidal absolute error','Simpson absolute error','Evaluations per method'],rows.map(r=>r.map(fmt)));
+ $('benchmark2Result').textContent='Timing uses the current z, panel count, and tolerance. Function evaluations and series terms are reported above.';
+}
+let timingSink=0;
+function benchmark(fn){
+ for(let i=0;i<10;i++)timingSink+=fn();let reps=1,elapsed=0;
+ while(reps<=2048){const start=performance.now();for(let i=0;i<reps;i++)timingSink+=fn();elapsed=performance.now()-start;if(elapsed>=12)break;reps*=2;}
+ const times=[];for(let j=0;j<5;j++){const start=performance.now();for(let i=0;i<reps;i++)timingSink+=fn();times.push((performance.now()-start)/reps);}times.sort((a,b)=>a-b);return{ms:times[2],reps};
+}
+function timingTable(items){return table(['Method','Median ms per computation','Computations per batch'],items.map(([name,fn])=>{let b=benchmark(fn);return[name,b.ms.toFixed(6),b.reps];}))+'<p>Warm-up: 10 calls per method. Reported time: median of five batches after calibrating batch size. Includes numerical computation only; results are accumulated to retain the work.</p>';}
+function csvDownload(name,headers,rows){const csv=[headers,...rows].map(r=>r.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n'),blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}
+$('functionChoice').innerHTML=FUNCS.map((o,i)=>`<option value="${i}">${esc(o.name)}</option>`).join('');
+$('integralForm').addEventListener('submit',e=>{e.preventDefault();updateIntegral();});$('functionChoice').addEventListener('change',updateIntegral);$('cap').addEventListener('change',updateIntegral);
+$('normalForm').addEventListener('submit',e=>{e.preventDefault();updateNormal();});let sliderTimer;$('zSlider').addEventListener('input',()=>{clearTimeout(sliderTimer);$('z').value=$('zSlider').value;$('sliderValue').value=$('zSlider').value;sliderTimer=setTimeout(updateNormal,80);});
+$('benchmark1').onclick=()=>{let o=currentFunction,n=+$('partitions').value,H=+$('cap').value;if(!$('integralForm').reportValidity())return;updateIntegral();$('benchmark1Result').innerHTML=timingTable([['Domain midpoint',()=>midpoint(o.f,o.a,o.b,n)],['Range midpoint',()=>rangeIntegral(o,n,H).value]]);};
+$('benchmark2').onclick=()=>{if(!$('normalForm').reportValidity())return;updateNormal();let z=+$('z').value,n=+$('normalN').value,tol=+$('tolerance').value,items=[['Adaptive Simpson',()=>cdf(z,'adaptive',n,tol).value],['Composite Simpson',()=>cdf(z,'simpson',n).value],['Trapezoidal',()=>cdf(z,'trapezoid',n).value]];if(Math.abs(z)<=4)items.push(['Power series',()=>cdfSeries(z).value]);$('benchmark2Result').innerHTML=timingTable(items);};
+$('export1').onclick=()=>{if(!$('integralForm').reportValidity())return;updateIntegral();csvDownload('integration-'+currentFunction.id+'.csv',['N_K','domain_estimate','range_estimate','domain_abs_error','range_abs_error','range_bound_width','height_cap','reference_integral'],convergenceRows.map(r=>[...r,currentFunction.id==='singular'?+$('cap').value:currentFunction.max,currentFunction.exact]));};
+$('export2').onclick=()=>{if(!$('normalForm').reportValidity())return;updateNormal();csvDownload('normal-cdf-checks.csv',['z','reference_cdf','adaptive_cdf','absolute_error','reference_small_tail','adaptive_small_tail','relative_tail_error','density_evaluations','relative_tolerance'],normalRows.map(r=>[...r,+$('tolerance').value]));};
+$('pathologyTable').innerHTML=table(['N','Dirichlet: rational midpoint sum','Dirichlet: irrational tags (theory)','Thomae: rational midpoint sum'],[4,8,16,32,64,128,256,512].map(n=>[n,'1','0',fmt(thomaeMidpoint(n))]),'Exact rational-tag experiment');
+updateIntegral();updateNormal();
+</script></body></html>
