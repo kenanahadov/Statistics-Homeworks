@@ -1,0 +1,131 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Homework 7 — Bayes’ theorem and convergence</title><style>
+*{box-sizing:border-box}
+body{margin:0;color:#20252b;background:#fff;font:16px/1.65 system-ui,Arial,sans-serif}
+main{max-width:860px;margin:auto;padding:36px 22px 60px}
+header{border-bottom:2px solid #255d78;padding-bottom:20px}
+h1{font-size:1.85rem;line-height:1.25;margin:8px 0 12px}
+h2{font-size:1.25rem;margin:30px 0 10px}h3{font-size:1rem;margin:20px 0 8px}
+p{margin:10px 0}.meta,small{color:#58636d}
+.formula{background:#f1f5f7;border-left:3px solid #255d78;padding:12px 16px}
+label{font-weight:600}input,button,select{font:inherit;padding:7px 10px;border:1px solid #aab6bd;border-radius:3px}
+input{width:110px}button{background:#255d78;color:white;cursor:pointer}select{background:white;color:#20252b;max-width:100%}
+button:disabled{opacity:.5;cursor:default}button.secondary{background:white;color:#255d78}
+:focus-visible{outline:3px solid #db9b36;outline-offset:3px}
+form,.controls{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:16px 0}
+.field{display:flex;flex-direction:column;gap:4px}.field label{font-size:.9rem}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:.9rem}
+th,td{padding:7px 9px;border-bottom:1px solid #dce2e6;text-align:left;vertical-align:top}th{background:#f1f5f7}
+caption{text-align:left;font-weight:600;margin-bottom:6px}.scroll{overflow-x:auto}
+canvas{display:block;width:100%;height:auto;border:1px solid #dce2e6;background:#fafcfd}
+.plot-scroll{overflow-x:auto}.plot-scroll canvas{min-width:570px}
+.legend{font-size:.85rem;color:#58636d}.blue{color:#255d78}.orange{color:#a75b17}
+.hist-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;min-width:720px}
+.hist-grid figure{margin:0}.hist-grid figcaption{font-size:.85rem;font-weight:600;margin-bottom:4px}
+summary{color:#225c7a;cursor:pointer;font-weight:600}details{margin:12px 0}
+.error{color:#a12020}footer{border-top:1px solid #dce2e6;margin-top:30px;padding-top:12px;font-size:.85rem;color:#58636d}
+@media(max-width:560px){main{padding:22px 16px}h1{font-size:1.55rem}th,td{padding:6px}}
+@media print{main{max-width:none;padding:0}form,button{display:none}.scroll,.plot-scroll{overflow:visible}h2,h3{break-after:avoid}canvas{break-inside:avoid}}
+
+pre{background:#f1f5f7;padding:14px 16px;overflow:auto;font:13px/1.6 ui-monospace,monospace;border:1px solid #dce2e6}code{font-family:ui-monospace,monospace;font-size:.9em}
+nav{display:flex;gap:20px;margin:16px 0}a{color:#255d78}svg.chart{display:block;width:100%;height:auto;background:#fafcfd;border:1px solid #dce2e6}figure{margin:16px 0}figcaption{font-size:.9rem;color:#58636d;margin-top:6px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}.pair figure{min-width:0}.result{border-left:3px solid #255d78;background:#f1f5f7;padding:12px 16px}.formula{overflow:auto}input.wide{width:145px}.nowrap{white-space:nowrap}td{font-variant-numeric:tabular-nums}.chart text{font-family:system-ui,Arial,sans-serif}.chart rect.bar:hover{opacity:1;stroke:#20252b;stroke-width:1}.chart circle:hover{r:6}button:hover{filter:brightness(.94)}
+@media(max-width:620px){.pair{grid-template-columns:1fr}nav{font-size:.9rem}h2{font-size:1.18rem}}@media print{details{display:block}nav,.controls{display:none}.pair{grid-template-columns:1fr 1fr}}
+
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0}.metric{background:#f1f5f7;padding:10px 13px}.metric strong{display:block;color:#255d78;font-size:1.1rem}.metric span{font-size:.8rem;color:#58636d}.chartbox{overflow:auto}.chartbox svg{min-width:560px}output{font-variant-numeric:tabular-nums}input[type=range]{width:180px}section{scroll-margin-top:20px}.note{font-size:.9rem;color:#58636d}.ok{color:#1b6b48}h1,h2{color:#255d78}.controls p{margin:0}nav{flex-wrap:wrap}.math{font-family:Georgia,serif;font-size:1.08em}.muted{color:#58636d}@media(max-width:560px){.metrics{grid-template-columns:1fr}.chartbox svg{min-width:510px}}
+
+[hidden]{display:none!important}
+
+textarea{display:block;width:100%;padding:12px;border:1px solid #aab6bd;font:13px/1.5 ui-monospace,monospace;resize:vertical}tbody th{background:transparent;font-weight:600}nav{gap:16px}#error:empty{display:none}@media print{textarea{display:none}}</style></head><body><main><header><div class="meta">Statistics · Homework 7 · Kanan Ahadzade</div><h1>Bayes’ theorem and convergence</h1><p>If a detector flags a login, how likely is it that the login was malicious? If I inspect more logins, how precisely can I estimate the malicious fraction? The first question concerns an individual case; the second concerns the behavior of an estimate across samples.</p></header>
+<nav aria-label="Sections"><a href="#bayes">Bayesian inference</a><a href="#rates">Estimating a rate</a><a href="#modes">Modes of convergence</a><a href="#limits">LLN and CLT</a><a href="#experiment">Exact distribution</a></nav>
+<section id="bayes"><h2>1. From an alert to a probability</h2>
+<p>In my independence homework I calculated conditional frequencies by changing the denominator of a table. The same distinction matters here. Let M mean “malicious login” and A mean “alert.” In a probability model, P(M | A) = P(M ∩ A) / P(A), provided P(A) &gt; 0. In data with verified labels, I can estimate it by dividing the number of flagged malicious logins by the number of flagged logins. Unconditionally sampling all logins would answer a different question.</p>
+<div class="formula"><strong>Bayes’ theorem</strong><br>P(M | A) = P(A | M) P(M) / P(A)<br>P(A) = P(A | M) P(M) + P(A | not M) P(not M).</div>
+<p>The <strong>prior</strong> is my probability for M before observing the alert. The <strong>likelihood</strong> compares how well each hypothesis predicts the observed alert: L(M) = P(A | M) and L(not M) = P(A | not M). The <strong>posterior</strong> is the probability for M after I weight the priors by those likelihoods and normalize by the total probability of an alert. The likelihoods alone need not add to one.</p>
+<h3>Worked example: 10,000 hypothetical logins</h3>
+<p>I assume 1% of logins are malicious. The detector flags 90% of malicious logins and 5% of benign ones. These are illustrative model assumptions, not measured detector performance.</p>
+<table><caption>Expected counts at the stated rates</caption><thead><tr><th>Actual status</th><th>Flagged</th><th>Not flagged</th><th>Total</th></tr></thead><tbody><tr><th>Malicious</th><td>90</td><td>10</td><td>100</td></tr><tr><th>Benign</th><td>495</td><td>9,405</td><td>9,900</td></tr><tr><th>Total</th><td>585</td><td>9,415</td><td>10,000</td></tr></tbody></table>
+<p>Among the 585 alerts, only 90 concern malicious logins: <strong>P(M | A) = 90 / 585 ≈ 15.38%</strong>. An alert is meaningful evidence: it multiplies the prior odds by 0.90 / 0.05 = 18. Yet benign logins are so frequent that they still account for most alerts.</p>
+<h3>Change the base rate</h3><p>I keep the detector fixed. Move the slider to see how the same alert would be interpreted in a population with a different prior.</p>
+<div class="controls"><div class="field"><label for="prior">Prior malicious rate: <output id="pr" for="prior">1%</output></label><input id="prior" type="range" min="0" max="50" step="0.5" value="1"></div></div>
+<p class="result" id="alertOut" aria-live="polite">At a 1% prior, the posterior after one alert is 15.38%.</p>
+<p>At a 10% prior the posterior is 0.09 / (0.09 + 0.045) = 66.67%. I would therefore check whether the prior and detector rates describe the traffic I am actually reviewing. I could use this posterior to prioritize review; a decision to block a login also depends on the costs of a false alarm and a missed incident.</p></section>
+<section id="rates"><h2>2. Updating an unknown rate</h2><p>Now I change the target: rather than classify one login, I want to estimate an unknown click probability θ for a simulated phishing exercise. Suppose I observe 2 clicks among 10 independent participants with the same θ. This is a constructed example. Its binomial likelihood is L(θ) = 45 θ²(1 − θ)⁸ for 0 ≤ θ ≤ 1. It is largest at θ = 0.20.</p>
+<div class="formula">Prior: Beta(a, b), with density proportional to θ<sup>a−1</sup>(1 − θ)<sup>b−1</sup>.<br>Posterior after k clicks in n trials: Beta(a + k, b + n − k).<br>Posterior mean = (a + k) / (a + b + n).</div>
+<p>Multiplication adds the exponents of θ and 1 − θ. This gives a whole distribution for the unknown rate; the posterior mean is one summary. I compare two assumptions about the same ten observations:</p>
+<table><thead><tr><th>Prior</th><th>Prior mean</th><th>Posterior</th><th>Posterior mean</th></tr></thead><tbody><tr><td>Beta(1, 1), uniform</td><td>50%</td><td>Beta(3, 9)</td><td>25.00%</td></tr><tr><td>Beta(2, 18), concentrated near low rates</td><td>10%</td><td>Beta(4, 26)</td><td>13.33%</td></tr></tbody></table>
+<p>The second prior pulls the estimate down: its mean is lower and its weight a + b is larger. With 20 clicks in 100 trials, the means become 21/102 ≈ 20.59% and 22/120 ≈ 18.33%. A fixed prior has less influence as comparable observations accumulate. Updating is useful because today's posterior can serve as tomorrow's prior: a third click in one new independent trial changes Beta(3, 9) to Beta(4, 9). I must count each observation once. If participants influence one another, or if a campaign changes halfway through, the common-rate binomial likelihood needs reconsideration.</p></section>
+<section id="modes"><h2>3. Four meanings of convergence</h2>
+<p>Let Xₙ be the quantity calculated at sample size n and X its proposed limit. The meaning of “gets close” depends on what I compare.</p>
+<div class="scroll"><table><thead><tr><th>Mode</th><th>Mathematical criterion as n → ∞</th><th>What it tells me</th></tr></thead><tbody>
+<tr><th>In probability</th><td>P(|Xₙ − X| &gt; ε) → 0 for every ε &gt; 0.</td><td>At a large fixed n, an error above my tolerance is unlikely.</td></tr>
+<tr><th>Almost surely</th><td>P({ω : Xₙ(ω) → X(ω)}) = 1.</td><td>Along almost every infinite sequence, the error eventually stays below each tolerance.</td></tr>
+<tr><th>In mean square (L²)</th><td>E[(Xₙ − X)²] → 0 for square-integrable variables.</td><td>Even the average squared error vanishes; rare large errors matter.</td></tr>
+<tr><th>In distribution</th><td>Fₙ(t) → F(t) at every continuity point t of the limiting CDF F.</td><td>The distributions approach the same shape. Individual outcomes need not approach each other.</td></tr></tbody></table></div>
+<p><strong>Implications:</strong> almost sure convergence implies convergence in probability, as does L² convergence (the error probability is at most E[(Xₙ − X)²]/ε²). Convergence in probability implies convergence in distribution. For a constant limit, convergence in distribution also implies convergence in probability.</p>
+<details open><summary>Why the distinctions matter</summary><p>Let U be uniform on (0, 1) and set Xₙ = √n if U ≤ 1/n, otherwise 0. For any realized U &gt; 0 the spike eventually disappears, so Xₙ → 0 almost surely. But E[Xₙ²] = n · (1/n) = 1 for every n: there is no L² convergence.</p><p>For the other direction, take independent events Aₙ with P(Aₙ) = 1/n (n ≥ 2) and let Xₙ be their indicators. E[Xₙ²] = 1/n → 0, yet almost surely infinitely many Aₙ occur, by the second Borel–Cantelli lemma since Σ 1/n diverges. Thus L² need not imply almost sure convergence.</p><p>Finally, if X is equally likely to be −1 or +1 and Xₙ = −X for every n, the two distributions are identical. Nevertheless |Xₙ − X| = 2 every time. Matching distributions does not mean matching observations.</p></details></section>
+<section id="limits"><h2>4. What the LLN and CLT say about an average</h2>
+<p>In my sampling homework, I compared averages across trajectories. Write Sₙ = X₁ + ⋯ + Xₙ and X̄ₙ = Sₙ/n. For independent, identically distributed (i.i.d.) observations with E|X₁| &lt; ∞ and mean μ, the <strong>weak law of large numbers</strong> gives X̄ₙ → μ in probability. The <strong>strong law</strong> gives X̄ₙ → μ almost surely. The weak law controls the probability of error at a given n; the strong law describes what happens along one continuing trajectory.</p>
+<div class="formula">For i.i.d. observations with finite variance σ²:<br>Var(Sₙ) = nσ², &nbsp; Var(X̄ₙ) = σ²/n, &nbsp; SD(X̄ₙ) = σ/√n.</div>
+<p>Because the mean is unbiased, E[(X̄ₙ − μ)²] = σ²/n → 0. This proves L² convergence here and gives the weak law via Chebyshev’s inequality. Finite variance is sufficient for this proof; the i.i.d. laws of large numbers above only require a finite first absolute moment.</p>
+<p><strong>Why √n?</strong> Variances add for uncorrelated observations; standard deviations are square roots of variances. Dividing Sₙ by n shrinks its standard deviation to σ/√n. Multiplying the centered mean by √n therefore keeps its fluctuations on a scale with variance σ². For i.i.d. observations with 0 &lt; σ² &lt; ∞, the classical <strong>central limit theorem</strong> identifies the limiting shape:</p>
+<div class="formula">Zₙ = √n (X̄ₙ − μ)/σ = (Sₙ − nμ)/(σ√n) → N(0, 1) in distribution.</div>
+<p>The LLN tells me where an estimate settles. The CLT describes the errors that remain after rescaling. In inference this supports an approximate 95% interval X̄ₙ ± 1.96 s/√n for large i.i.d. samples, where s is the sample standard deviation. Four times as many observations roughly halve the standard error. The normal approximation can be poor for small samples or very rare outcomes.</p>
+<p>In general, Var(Sₙ) = Σ Var(Xᵢ) + 2 Σ<sub>i&lt;j</sub> Cov(Xᵢ, Xⱼ). Independence makes every covariance zero; zero covariance alone does not imply the CLT. If all observations are copies of one random variable, averaging leaves its variance unchanged. With infinite variance, the classical finite-variance CLT and the standard-error calculation above do not apply.</p></section>
+<section id="experiment"><h2>5. Watching the spread and shape change</h2>
+<p>I model independent clicks with a fixed probability p = 0.20. Here p is known so that I can check the sampling distribution exactly. If K is the number of clicks in n trials, then K is binomial and K/n is the observed click rate. Choose n to compare its standard error with the shape of the standardized count.</p>
+<div class="controls"><div class="field"><label for="size">Number of trials (n)</label><select id="size"><option>5</option><option selected>20</option><option>80</option><option>320</option></select></div></div>
+<div class="metrics" aria-live="polite"><div class="metric"><span>Expected click rate</span><strong>20%</strong></div><div class="metric"><span>Standard error of K/n</span><strong id="se">8.94 pp</strong></div><div class="metric"><span>P(|K/n − 0.20| &gt; 0.10)</span><strong id="tail">—</strong></div></div>
+<figure><svg id="chart" class="chart" viewBox="0 0 600 265" role="img" aria-labelledby="chartTitle chartDesc"><title id="chartTitle">Standardized binomial CDF and standard normal CDF</title><desc id="chartDesc">The exact distribution increases in steps; the limiting normal distribution is smooth.</desc></svg>
+<figcaption><b class="blue">Solid steps:</b> exact P(Zₙ ≤ z). <b class="orange">Dashed curve:</b> standard normal CDF. The axes stay fixed as n changes. “pp” means percentage points.</figcaption></figure>
+<p>For n = 5 the expected count is only one. The probability of zero clicks is 0.8⁵ = 0.32768, so the first jump alone accounts for almost a third of the distribution. At n = 320 the steps are smaller and the normal curve is a much better description. The unscaled rate also becomes more precise: its standard error falls from 17.89 percentage points at n = 5 to 2.24 at n = 320. The graph displays the <em>scaled</em> errors, whose variance stays at one.</p>
+<details><summary>How I calculated the graph</summary><p>I start at P(K = 0) = (1 − p)ⁿ. For each k I obtain the next mass by multiplying the current mass by (n − k)p / [(k + 1)(1 − p)]. I accumulate these masses at z = (k − np)/√[np(1 − p)] to draw the CDF, and sum the masses outside the stated tolerance to get the error probability. The reference curve is a numerical integral of the standard normal density. The display is rounded.</p></details>
+</section><section><h2>Conclusion</h2><p>For one alert, the denominator was the key: I needed the fraction of malicious logins among alerts, not the detector’s success rate among malicious logins. For an unknown click rate, Bayes’ theorem lets me update a distribution as evidence arrives. The convergence theorems answer a different question about that same kind of data: how close a sample rate gets to a fixed population rate, and how its errors are distributed. I would check the sampling assumptions before treating a small standard error as evidence of precision.</p></section>
+<footer>Kanan Ahadzade · Statistics · Homework 7</footer></main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+function posterior(p,s,f){return s*p/(s*p+f*(1-p));}
+function masses(n,p){
+  const a=[(1-p)**n];
+  for(let k=0;k<n;k++) a.push(a[k]*((n-k)/(k+1))*(p/(1-p)));
+  return a;
+}
+function updatePrior(){
+  const v=Number(el('prior').value), q=posterior(v/100,.9,.05);
+  el('pr').textContent=v+'%';
+  el('alertOut').textContent='At a '+v+'% prior, the posterior after one alert is '+(100*q).toFixed(2)+'%.';
+}
+function updatePlot(){
+ const n=Number(el('size').value),p=.2,a=masses(n,p),sd=Math.sqrt(n*p*(1-p));
+ const se=Math.sqrt(p*(1-p)/n);
+ // |k/n - 1/5| > 1/10, written with integers to treat equality exactly.
+ const tail=a.reduce((s,v,k)=>s+(Math.abs(10*k-2*n)>n?v:0),0);
+ el('se').textContent=(100*se).toFixed(2)+' pp';
+ el('tail').textContent=(100*tail).toFixed(tail<.001?5:2)+'%';
+ const X=z=>59+(z+4)*515/8,Y=v=>215-186*v;
+ const seg=(x,y,u,v,c)=>'<line x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+v+'" stroke="'+c+'"/>';
+ const label=(x,y,t,align='middle')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+align+'" font-size="13" fill="#40515b">'+t+'</text>';
+ let grid=label(59,18,'Cumulative probability','start')+label(318,255,'Standardized count z');
+ for(const y of [0,.25,.5,.75,1])grid+=seg(59,Y(y),574,Y(y),'#dce2e6')+label(50,Y(y)+4,y,'end');
+ for(let z=-4;z<=4;z++) grid+=label(X(z),235,z);
+ let c=0,path='';
+ for(let k=0;k<=n;k++){
+   const z=(k-n*p)/sd;
+   if(z < -4){c+=a[k];continue;}
+   if(z > 4)break;
+   if(!path)path='M59 '+Y(c);
+   c+=a[k];path+=' H'+X(z)+' V'+Y(c);
+ }
+ path=(path||'M59 '+Y(c))+' H574';
+ const pdf=z=>Math.exp(-z*z/2)/Math.sqrt(2*Math.PI);
+ // Composite trapezoids on [-9,4]; omitted left-tail mass is below 2e-19.
+ let area=0,normal='';
+ for(let i=1;i<=2600;i++){
+   const z=-9+i/200;area+=(pdf(z-.005)+pdf(z))*.0025;
+   if(i>=1000 && i%4===0)normal+=(normal?' L':'M')+X(z)+' '+Y(area);
+ }
+ el('chart').innerHTML='<title id="chartTitle">Binomial and normal CDFs, n = '+n+'</title><desc id="chartDesc">Exact standardized binomial CDF in blue steps and standard normal CDF in orange dashes.</desc>'+grid+
+ '<path d="'+path+'" fill="none" stroke="#255d78" stroke-width="2.5"/><path d="'+normal+'" fill="none" stroke="#a75b17" stroke-width="2" stroke-dasharray="6 4"/>';
+}
+el('prior').addEventListener('input',updatePrior);el('size').addEventListener('change',updatePlot);
+updatePrior();updatePlot();
+</script></body></html>
