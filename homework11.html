@@ -1,0 +1,122 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Homework 10 — Random trajectories, rare counts and probability bounds</title><style>
+*{box-sizing:border-box}
+body{margin:0;color:#20252b;background:#fff;font:16px/1.65 system-ui,Arial,sans-serif}
+main{max-width:860px;margin:auto;padding:36px 22px 60px}
+header{border-bottom:2px solid #255d78;padding-bottom:20px}
+h1{font-size:1.85rem;line-height:1.25;margin:8px 0 12px}
+h2{font-size:1.25rem;margin:30px 0 10px}h3{font-size:1rem;margin:20px 0 8px}
+p{margin:10px 0}.meta,small{color:#58636d}
+.formula{background:#f1f5f7;border-left:3px solid #255d78;padding:12px 16px}
+label{font-weight:600}input,button,select{font:inherit;padding:7px 10px;border:1px solid #aab6bd;border-radius:3px}
+input{width:110px}button{background:#255d78;color:white;cursor:pointer}select{background:white;color:#20252b;max-width:100%}
+button:disabled{opacity:.5;cursor:default}button.secondary{background:white;color:#255d78}
+:focus-visible{outline:3px solid #db9b36;outline-offset:3px}
+form,.controls{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:16px 0}
+.field{display:flex;flex-direction:column;gap:4px}.field label{font-size:.9rem}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:.9rem}
+th,td{padding:7px 9px;border-bottom:1px solid #dce2e6;text-align:left;vertical-align:top}th{background:#f1f5f7}
+caption{text-align:left;font-weight:600;margin-bottom:6px}.scroll{overflow-x:auto}
+canvas{display:block;width:100%;height:auto;border:1px solid #dce2e6;background:#fafcfd}
+.plot-scroll{overflow-x:auto}.plot-scroll canvas{min-width:570px}
+.legend{font-size:.85rem;color:#58636d}.blue{color:#255d78}.orange{color:#a75b17}
+.hist-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;min-width:720px}
+.hist-grid figure{margin:0}.hist-grid figcaption{font-size:.85rem;font-weight:600;margin-bottom:4px}
+summary{color:#225c7a;cursor:pointer;font-weight:600}details{margin:12px 0}
+.error{color:#a12020}footer{border-top:1px solid #dce2e6;margin-top:30px;padding-top:12px;font-size:.85rem;color:#58636d}
+@media(max-width:560px){main{padding:22px 16px}h1{font-size:1.55rem}th,td{padding:6px}}
+@media print{main{max-width:none;padding:0}form,button{display:none}.scroll,.plot-scroll{overflow:visible}h2,h3{break-after:avoid}canvas{break-inside:avoid}}
+
+pre{background:#f1f5f7;padding:14px 16px;overflow:auto;font:13px/1.6 ui-monospace,monospace;border:1px solid #dce2e6}code{font-family:ui-monospace,monospace;font-size:.9em}
+nav{display:flex;gap:20px;margin:16px 0}a{color:#255d78}svg.chart{display:block;width:100%;height:auto;background:#fafcfd;border:1px solid #dce2e6}figure{margin:16px 0}figcaption{font-size:.9rem;color:#58636d;margin-top:6px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}.pair figure{min-width:0}.result{border-left:3px solid #255d78;background:#f1f5f7;padding:12px 16px}.formula{overflow:auto}input.wide{width:145px}.nowrap{white-space:nowrap}td{font-variant-numeric:tabular-nums}.chart text{font-family:system-ui,Arial,sans-serif}.chart rect.bar:hover{opacity:1;stroke:#20252b;stroke-width:1}.chart circle:hover{r:6}button:hover{filter:brightness(.94)}
+@media(max-width:620px){.pair{grid-template-columns:1fr}nav{font-size:.9rem}h2{font-size:1.18rem}}@media print{details{display:block}nav,.controls{display:none}.pair{grid-template-columns:1fr 1fr}}
+
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0}.metric{background:#f1f5f7;padding:10px 13px}.metric strong{display:block;color:#255d78;font-size:1.1rem}.metric span{font-size:.8rem;color:#58636d}.chartbox{overflow:auto}.chartbox svg{min-width:560px}output{font-variant-numeric:tabular-nums}input[type=range]{width:180px}section{scroll-margin-top:20px}.note{font-size:.9rem;color:#58636d}.ok{color:#1b6b48}h1,h2{color:#255d78}.controls p{margin:0}nav{flex-wrap:wrap}.math{font-family:Georgia,serif;font-size:1.08em}.muted{color:#58636d}@media(max-width:560px){.metrics{grid-template-columns:1fr}.chartbox svg{min-width:510px}}
+
+[hidden]{display:none!important}
+
+textarea{display:block;width:100%;padding:12px;border:1px solid #aab6bd;font:13px/1.5 ui-monospace,monospace;resize:vertical}tbody th{background:transparent;font-weight:600}nav{gap:16px}#error:empty{display:none}@media print{textarea{display:none}}.panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.panels figure{margin:5px 0}.panels h3{margin:4px 0}.lab{padding:10px 0}.chart{font-size:13px}.tick{fill:#4c5860}.note{line-height:1.55}.swatch{font-weight:650} @media(max-width:670px){.panels{grid-template-columns:1fr}} @media print{.controls{display:none}.panels{grid-template-columns:1fr 1fr}figure{break-inside:avoid}}.formula{overflow-wrap:anywhere}.chart text{fill:#4c5860}.settings{font-size:.92rem}.legend span{display:inline-block;margin-right:15px}caption{line-height:1.4}.scroll th{min-width:5rem}.scroll :first-child{min-width:0} @media(max-width:500px){.pathplot text{font-size:17px}} </style></head><body><main><header><div class="meta">Statistics · Homework 10 · Kanan Ahadzade</div>
+<h1>Random trajectories, rare counts and probability bounds</h1>
+<p>In my previous simulation, the random quantity was the waiting time between events. Here I use random shocks to update a level over time. I compare two models for that level, return to Poisson counts through a limiting argument, and prove two bounds that need only a mean or a variance.</p></header>
+<nav aria-label="Sections"><a href="#paths">1 · Trajectories</a><a href="#limit">2 · Poisson limit</a><a href="#bounds">3 · Probability bounds</a></nav>
+<section id="paths"><h2>1. Geometric Brownian motion and mean reversion</h2>
+<p>I start both processes at 80 and observe them for four time units. At each step, geometric Brownian motion (GBM) changes in proportion to its <em>current</em> level. In the Ornstein–Uhlenbeck (OU) model the noise has constant size, and the drift pulls the level toward a target of 100.</p>
+<div class="formula"><strong>GBM:</strong> dS = μS dt + σS dW, with μ = 0.06 and σ = 0.15.<br><strong>OU:</strong> dX = κ(θ − X) dt + η dW, with θ = 100, η = 12 and κ &gt; 0.</div>
+<p>W denotes standard Brownian motion in each model. I chose η = σS₀ = 12 so the initial noise intensities agree in level units. They need not agree later: GBM’s noise grows or shrinks with S, while OU’s stays at 12.</p>
+<h3>How I generate the paths</h3>
+<p>I keep the seeded generator and path loop from the Poisson exercise. Instead of accumulating exponential waiting times, I take 200 equal time steps of length h = 0.02. On each step I draw a standard normal Z, independently across steps, and update the two levels using their exact one-step distributions:</p>
+<div class="formula">S<sub>next</sub> = S exp[(μ − σ²/2)h + σ√h Z]<br>X<sub>next</sub> = θ + (X − θ)e<sup>−κh</sup> + η √[(1 − e<sup>−2κh</sup>)/(2κ)] Z.</div>
+<p>The GBM update follows because the log increment is normal with mean (μ − σ²/2)h and variance σ²h. For OU, the old deviation from θ decays by e<sup>−κh</sup>. Its new noise has variance η²∫₀ʰ e<sup>−2κu</sup>du. I use the same Z in each pair of updates to compare responses to a common standardized shock. Each model has its exact law at the observation times; this pairing does not simulate their exact joint law under a shared continuous Brownian path.</p>
+<div class="controls"><div class="field"><label for="speed">OU reversion speed κ</label><select id="speed"><option value="0.3">0.3 · slow</option><option selected value="1">1 · baseline</option><option value="2">2 · fast</option></select></div>
+<button type="button" id="new">New sample</button><button type="button" class="secondary" id="reset">Reset example</button></div>
+<figure><svg id="chart" class="chart pathplot" viewBox="0 0 640 290" role="img" aria-label="One paired GBM and OU trajectory over four time units"><text x="52" y="19" font-size="14" text-anchor="start">Level</text><text x="335" y="279" font-size="14" text-anchor="middle">Time</text><path d="M52 235H618" stroke="#dce2e6"></path><text x="44" y="239" font-size="14" text-anchor="end">70</text><text x="52" y="255" font-size="14" text-anchor="middle">0</text><path d="M52 183.25H618" stroke="#dce2e6"></path><text x="44" y="187.25" font-size="14" text-anchor="end">105</text><text x="193.5" y="255" font-size="14" text-anchor="middle">1</text><path d="M52 131.5H618" stroke="#dce2e6"></path><text x="44" y="135.5" font-size="14" text-anchor="end">140</text><text x="335" y="255" font-size="14" text-anchor="middle">2</text><path d="M52 79.75H618" stroke="#dce2e6"></path><text x="44" y="83.75" font-size="14" text-anchor="end">175</text><text x="476.5" y="255" font-size="14" text-anchor="middle">3</text><path d="M52 28H618" stroke="#dce2e6"></path><text x="44" y="32" font-size="14" text-anchor="end">210</text><text x="618" y="255" font-size="14" text-anchor="middle">4</text><path d="M52 190.64285714285714H618" stroke="#6b7176" stroke-width="1.7" stroke-dasharray="2 4"></path><path d="M52.00 220.21L54.83 221.23L57.66 218.16L60.49 219.74L63.32 221.17L66.15 220.20L68.98 215.19L71.81 214.34L74.64 216.38L77.47 212.29L80.30 211.05L83.13 215.44L85.96 219.41L88.79 216.65L91.62 214.16L94.45 216.40L97.28 212.02L100.11 208.69L102.94 210.31L105.77 207.25L108.60 207.08L111.43 207.77L114.26 202.66L117.09 200.56L119.92 201.02L122.75 200.79L125.58 201.66L128.41 202.22L131.24 197.44L134.07 198.21L136.90 194.17L139.73 192.49L142.56 194.68L145.39 190.35L148.22 192.57L151.05 185.54L153.88 183.53L156.71 182.67L159.54 187.28L162.37 189.08L165.20 187.42L168.03 187.64L170.86 188.23L173.69 190.11L176.52 187.67L179.35 178.86L182.18 179.10L185.01 172.71L187.84 173.90L190.67 174.06L193.50 171.79L196.33 169.76L199.16 165.72L201.99 166.20L204.82 166.51L207.65 166.13L210.48 167.87L213.31 171.23L216.14 170.21L218.97 169.01L221.80 172.90L224.63 174.99L227.46 175.99L230.29 172.79L233.12 173.25L235.95 168.11L238.78 167.52L241.61 161.35L244.44 157.78L247.27 156.52L250.10 156.88L252.93 153.21L255.76 146.46L258.59 150.39L261.42 152.73L264.25 146.56L267.08 148.42L269.91 146.37L272.74 146.00L275.57 146.57L278.40 147.08L281.23 146.69L284.06 144.49L286.89 148.22L289.72 149.34L292.55 139.36L295.38 145.35L298.21 143.01L301.04 143.32L303.87 140.32L306.70 139.67L309.53 138.27L312.36 138.59L315.19 143.35L318.02 141.94L320.85 141.02L323.68 124.57L326.51 121.94L329.34 123.16L332.17 121.20L335.00 116.26L337.83 126.00L340.66 125.59L343.49 125.09L346.32 125.33L349.15 128.51L351.98 121.25L354.81 118.67L357.64 121.47L360.47 127.84L363.30 132.42L366.13 130.71L368.96 130.03L371.79 126.51L374.62 122.68L377.45 125.94L380.28 128.38L383.11 127.08L385.94 118.79L388.77 114.88L391.60 108.46L394.43 109.72L397.26 107.83L400.09 116.82L402.92 109.87L405.75 103.67L408.58 107.10L411.41 108.73L414.24 110.74L417.07 112.91L419.90 109.93L422.73 117.56L425.56 116.13L428.39 108.15L431.22 105.05L434.05 94.40L436.88 96.99L439.71 92.67L442.54 101.77L445.37 100.85L448.20 100.05L451.03 95.80L453.86 86.53L456.69 79.46L459.52 83.86L462.35 85.86L465.18 73.73L468.01 85.23L470.84 92.22L473.67 86.45L476.50 86.48L479.33 93.71L482.16 94.11L484.99 96.52L487.82 100.90L490.65 103.25L493.48 103.15L496.31 106.65L499.14 111.84L501.97 109.16L504.80 106.15L507.63 112.28L510.46 108.74L513.29 103.92L516.12 99.07L518.95 104.19L521.78 96.08L524.61 106.83L527.44 102.96L530.27 99.75L533.10 93.90L535.93 94.44L538.76 85.03L541.59 86.46L544.42 90.58L547.25 84.02L550.08 78.56L552.91 71.54L555.74 78.31L558.57 76.53L561.40 77.60L564.23 75.11L567.06 70.76L569.89 77.47L572.72 71.79L575.55 72.23L578.38 72.26L581.21 63.45L584.04 65.29L586.87 71.23L589.70 68.11L592.53 66.34L595.36 72.44L598.19 70.72L601.02 66.46L603.85 65.40L606.68 64.05L609.51 70.56L612.34 59.86L615.17 50.94L618.00 41.14" stroke="#255d78" fill="none" stroke-width="2.4" stroke-dasharray="none"></path><path d="M52.00 220.21L54.83 220.75L57.66 217.24L60.49 218.38L63.32 219.36L66.15 217.94L68.98 212.66L71.81 211.53L74.64 213.18L77.47 208.98L80.30 207.59L83.13 211.48L85.96 215.01L88.79 211.96L91.62 209.29L94.45 211.17L97.28 206.74L100.11 203.49L102.94 204.83L105.77 201.89L108.60 201.64L111.43 202.15L114.26 197.55L117.09 195.72L119.92 196.13L122.75 195.94L125.58 196.69L128.41 197.17L131.24 193.11L134.07 193.82L136.90 190.54L139.73 189.31L142.56 191.22L145.39 187.85L148.22 189.79L151.05 184.41L153.88 183.12L156.71 182.73L159.54 186.52L162.37 188.12L165.20 186.99L168.03 187.35L170.86 187.98L173.69 189.62L176.52 187.85L179.35 181.37L182.18 181.84L185.01 177.53L187.84 178.74L190.67 179.21L193.50 177.94L196.33 176.89L199.16 174.51L201.99 175.27L204.82 175.89L207.65 176.04L210.48 177.63L213.31 180.33L216.14 179.94L218.97 179.44L221.80 182.49L224.63 184.25L227.46 185.21L230.29 183.15L233.12 183.74L235.95 180.40L238.78 180.32L241.61 176.48L244.44 174.54L247.27 174.16L250.10 174.83L252.93 172.92L255.76 169.19L258.59 172.15L261.42 174.10L264.25 170.71L267.08 172.36L269.91 171.59L272.74 171.85L275.57 172.68L278.40 173.47L281.23 173.68L284.06 172.80L286.89 175.53L289.72 176.64L292.55 171.01L295.38 175.09L298.21 174.10L301.04 174.73L303.87 173.37L306.70 173.44L309.53 173.08L312.36 173.73L315.19 177.00L318.02 176.54L320.85 176.39L323.68 167.41L326.51 166.56L329.34 167.81L332.17 167.31L335.00 165.26L337.83 171.12L340.66 171.40L343.49 171.62L346.32 172.24L349.15 174.48L351.98 170.93L354.81 170.06L357.64 172.08L360.47 176.05L363.30 179.03L366.13 178.40L368.96 178.38L371.79 176.78L374.62 175.06L377.45 177.27L380.28 179.00L383.11 178.62L385.94 174.47L388.77 172.84L391.60 169.99L394.43 171.16L397.26 170.69L400.09 175.86L402.92 172.65L405.75 169.99L408.58 172.23L411.41 173.54L414.24 175.02L417.07 176.57L419.90 175.42L422.73 179.81L425.56 179.39L428.39 175.59L431.22 174.44L434.05 169.65L436.88 171.43L439.71 169.85L442.54 174.79L445.37 174.77L448.20 174.80L451.03 173.16L453.86 169.23L456.69 166.53L459.52 169.13L462.35 170.59L465.18 165.61L468.01 171.42L470.84 175.19L473.67 172.90L476.50 173.38L479.33 177.24L482.16 177.82L484.99 179.34L487.82 181.82L490.65 183.28L493.48 183.48L496.31 185.50L499.14 188.37L501.97 187.15L504.80 185.80L507.63 189.14L510.46 187.47L513.29 185.21L516.12 183.04L518.95 185.84L521.78 182.06L524.61 187.66L527.44 185.89L530.27 184.51L533.10 181.91L535.93 182.46L538.76 178.30L541.59 179.32L544.42 181.59L547.25 178.83L550.08 176.69L552.91 173.96L555.74 177.41L558.57 176.99L561.40 177.85L564.23 177.11L567.06 175.58L569.89 178.96L572.72 176.78L575.55 177.37L578.38 177.75L581.21 174.31L584.04 175.54L586.87 178.52L589.70 177.52L592.53 177.13L595.36 180.16L598.19 179.73L601.02 178.21L603.85 178.12L606.68 177.90L609.51 181.08L612.34 176.80L615.17 173.50L618.00 170.03" stroke="#a75b17" fill="none" stroke-width="2.4" stroke-dasharray="7 4"></path></svg>
+<figcaption class="legend"><span><b class="blue">Solid blue:</b> GBM</span><span><b class="orange">Dashed orange:</b> OU</span><span>Dotted gray: OU target</span></figcaption></figure>
+<p class="result" id="pathnote" aria-live="polite">Seed 2026 · At t = 4, the displayed GBM path ends at 201.11 and the OU path at 113.94.</p>
+<div class="scroll"><table><caption>Endpoint at t = 4 across 2,000 simulated paths</caption><thead><tr><th>Process</th><th>Sample mean</th><th>Theoretical mean</th><th>Sample SD</th><th>Theoretical SD</th></tr></thead><tbody id="results"><tr><th>GBM</th><td>101.09</td><td>101.70</td><td>31.06</td><td>31.21</td></tr><tr><th>OU</th><td>99.33</td><td>99.63</td><td>8.35</td><td>8.48</td></tr></tbody></table></div>
+<details><summary>Formulas used to check the simulation</summary>
+<div class="formula">E[Sₜ] = S₀e<sup>μt</sup>; &nbsp; Var(Sₜ) = S₀²e<sup>2μt</sup>(e<sup>σ²t</sup> − 1).<br>E[Xₜ] = θ + (X₀ − θ)e<sup>−κt</sup>; &nbsp; Var(Xₜ) = η²(1 − e<sup>−2κt</sup>)/(2κ).</div>
+<p>These expressions use fixed initial levels. I take square roots to get the theoretical standard deviations (SDs) and use the divisor 1,999 for the sample variances.</p></details>
+<p><strong>What changes in the trajectories?</strong> GBM stays positive. A shock changes the base for every later percentage change; there is no pull back to 100. OU can cross its target repeatedly. Its expected deviation from 100 shrinks exponentially and its variance approaches η²/(2κ). OU is Gaussian and allows negative levels, even though these parameters make them unlikely. Try increasing κ without changing the seed: the blue path stays fixed, while the orange path forgets earlier shocks more quickly. One path can end far from the mean, which is why I also compare endpoints across many paths.</p></section>
+<section id="limit"><h2>2. From multinomial counts to Poisson counts</h2>
+<p>Suppose I inspect n independent records. Each record gets exactly one label: rare type 1, …, rare type m, or “other.” I fix the number of rare types and their expected counts λ₁, …, λₘ &gt; 0. Writing Λ = Σλᵢ, I set pᵢ = λᵢ/n and p₀ = 1 − Λ/n for n &gt; Λ. Thus npᵢ = λᵢ stays fixed even as the number of records grows.</p>
+<p>The vector of all category counts is multinomial. Only the <em>rare counts</em> have finite Poisson limits: the “other” count absorbs the remaining trials. Keeping positive category probabilities fixed would instead make their expected counts grow with n.</p>
+<h3>Proof of the joint limit</h3>
+<p>Fix nonnegative integer counts k₁, …, kₘ, and put K = Σkᵢ. For n ≥ K, exactly n − K records must be “other.” Substitution into the multinomial probability gives</p>
+<div class="formula">P(C₁=k₁, …, Cₘ=kₘ)<br>= [n! / ((n − K)! n<sup>K</sup>)] (1 − Λ/n)<sup>n−K</sup> ∏ᵢ λᵢ<sup>kᵢ</sup>/kᵢ!.</div>
+<p>The first factor is ∏<sub>j=0</sub><sup>K−1</sup>(1 − j/n), a fixed finite product tending to 1 (the empty product is 1). The second factor tends to e<sup>−Λ</sup> because K is fixed. Since e<sup>−Λ</sup> = ∏ᵢ e<sup>−λᵢ</sup>, the limit is</p>
+<div class="formula">∏ᵢ [e<sup>−λᵢ</sup> λᵢ<sup>kᵢ</sup>/kᵢ!].</div>
+<p>This is the joint probability mass function of independent Poisson(λᵢ) counts. It sums to one, so convergence at every count vector gives convergence in distribution. For one rare category this is the familiar Binomial(n, λ/n) → Poisson(λ) limit. If I pool all rare categories, their total is Binomial(n, Λ/n) and converges to Poisson(Λ).</p>
+<h3>A numerical check with two rare labels</h3><p>I set λ₁ = 1 and λ₂ = 2 and ask for exactly one record of type 1 and two of type 2. At finite n the counts compete for the same trials. The table evaluates the multinomial probability directly. Its limiting value is (e⁻¹)(2e⁻²) = 2e⁻³ ≈ 0.099574.</p>
+<table><thead><tr><th>Trials n</th><th>P(C₁=1, C₂=2)</th><th>Absolute error from limit</th></tr></thead><tbody id="rare"><tr><th>5</th><td>0.153600</td><td>0.054026</td></tr><tr><th>20</th><td>0.107924</td><td>0.008350</td></tr><tr><th>100</th><td>0.101100</td><td>0.001525</td></tr><tr><th>1000</th><td>0.099724</td><td>0.000150</td></tr></tbody></table></section>
+<section id="bounds"><h2>3. Markov’s and Chebyshev’s inequalities</h2>
+<h3>Markov: a bound from the mean</h3><p>Let Y ≥ 0 be a random variable with finite mean, and let a &gt; 0. On the event Y ≥ a, the value of Y is at least a; off that event it is still nonnegative. Hence Y ≥ a·1<sub>{Y≥a}</sub> pointwise. Taking expectations gives E[Y] ≥ aP(Y ≥ a). Dividing by a proves</p>
+<div class="formula"><strong>P(Y ≥ a) ≤ E[Y]/a.</strong></div>
+<h3>Chebyshev: a bound from the variance</h3><p>Let X have finite mean μ and finite variance v. For ε &gt; 0, the event |X − μ| ≥ ε is exactly (X − μ)² ≥ ε². The squared deviation is nonnegative, so applying Markov to it gives</p>
+<div class="formula"><strong>P(|X − μ| ≥ ε) ≤ E[(X − μ)²]/ε² = v/ε².</strong></div>
+<p>If v &gt; 0, setting ε = k√v bounds the probability of being at least k standard deviations from the mean by 1/k². These inequalities give upper bounds, not exact probabilities. If a bound exceeds 1, the trivial bound of 1 is tighter.</p>
+<h3>Continuous distributions and a check using the Poisson model</h3>
+<p>The indicator proof already covers discrete, continuous, and mixed distributions. For a nonnegative Y with density f, the integral version is E[Y] = ∫₀<sup>∞</sup> y f(y)dy ≥ ∫ₐ<sup>∞</sup> y f(y)dy ≥ a∫ₐ<sup>∞</sup> f(y)dy = aP(Y ≥ a). Applying the same argument to the squared deviation yields Chebyshev.</p>
+<p>For a concrete comparison, take the total rare count in the limiting model, C ∼ Poisson(3). Its mean and variance are both 3. Markov gives P(C ≥ 7) ≤ 3/7 ≈ 0.429. Whenever C ≥ 7, |C − 3| ≥ 4, so Chebyshev gives P(C ≥ 7) ≤ 3/16 = 0.1875. In fact P(C ≥ 7) = 1 − e⁻³ Σ<sub>j=0</sub><sup>6</sup> 3ʲ/j! ≈ 0.0335. Knowing the variance improves the bound here; knowing the full distribution lets me calculate the tail itself.</p></section>
+<footer>Kanan Ahadzade · Statistics · Homework 10</footer></main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+function normals(seed){
+ let s=seed>>>0,spare=null;
+ function u(){s=(s+0x6d2b79f5)>>>0;let t=Math.imul(s^(s>>>15),1|s);t=(t+Math.imul(t^(t>>>7),61|t))^t;return (((t^(t>>>14))>>>0)+0.5)/4294967296;}
+ return ()=>{if(spare!==null){let z=spare;spare=null;return z;}const r=Math.sqrt(-2*Math.log(u())),v=2*Math.PI*u();spare=r*Math.sin(v);return r*Math.cos(v);};
+}
+const N=200,M=2000,T=4,h=T/N,mu=.06,sigma=.15,theta=100,eta=12,start=80;
+function simulate(k,seed){
+ const z=normals(seed),q=Math.exp(-k*h),scale=eta*Math.sqrt(-Math.expm1(-2*k*h)/(2*k)),A=[start],B=[start],S=[],X=[];
+ for(let i=0;i<M;i++){let s=start,x=start;
+  for(let j=0;j<N;j++){const v=z();
+   s*=Math.exp((mu-sigma*sigma/2)*h+sigma*Math.sqrt(h)*v);
+   x=theta+(x-theta)*q+scale*v;
+   if(i===0){A.push(s);B.push(x);}}
+  S.push(s);X.push(x);}
+ return {A,B,S,X};
+}
+function summary(a){const m=a.reduce((s,x)=>s+x,0)/a.length;return [m,Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/(a.length-1))];}
+function theory(k){let g=start*Math.exp(mu*T);return [[g,g*Math.sqrt(Math.expm1(sigma*sigma*T))],[theta+(start-theta)*Math.exp(-k*T),eta*Math.sqrt(-Math.expm1(-2*k*T)/(2*k))]];}
+function plot(a,b){
+ const lower=Math.floor((Math.min(...a,...b,theta)-2)/10)*10,upper=Math.ceil((Math.max(...a,...b,theta)+2)/10)*10;
+ const x=i=>52+566*i/N,y=v=>235-(v-lower)*207/(upper-lower);
+ const lbl=(u,v,t,align='middle')=>'<text x="'+u+'" y="'+v+'" font-size="14" text-anchor="'+align+'">'+t+'</text>';
+ let g=lbl(52,19,'Level','start')+lbl(335,279,'Time');
+ for(let i=0;i<=4;i++){let v=lower+i*(upper-lower)/4;g+='<path d="M52 '+y(v)+'H618" stroke="#dce2e6"/>'+lbl(44,y(v)+4,v,'end')+lbl(x(i*N/4),255,i);}
+ g+='<path d="M52 '+y(theta)+'H618" stroke="#6b7176" stroke-width="1.7" stroke-dasharray="2 4"/>';
+ for(const [v,col,dash] of [[a,'#255d78','none'],[b,'#a75b17','7 4']]){
+ let d=v.map((t,i)=>(i?'L':'M')+x(i).toFixed(2)+' '+y(t).toFixed(2)).join('');
+ g+='<path d="'+d+'" stroke="'+col+'" fill="none" stroke-width="2.4" stroke-dasharray="'+dash+'"/>';}
+ el('chart').innerHTML=g;
+}
+let seed=2026;
+function render(){
+ const k=+el('speed').value,{A,B,S,X}=simulate(k,seed),ref=theory(k);plot(A,B);
+ el('pathnote').textContent='Seed '+seed+' · At t = 4, the displayed GBM path ends at '+A[N].toFixed(2)+' and the OU path at '+B[N].toFixed(2)+'.';
+ el('results').innerHTML=[S,X].map((v,i)=>{let [m,s]=summary(v);return '<tr><th>'+(i?'OU':'GBM')+'</th>'+[m,ref[i][0],s,ref[i][1]].map(t=>'<td>'+t.toFixed(2)+'</td>').join('')+'</tr>';}).join('');
+}
+function joint(n){return 2*(1-1/n)*(1-2/n)*Math.exp((n-3)*Math.log1p(-3/n));}
+el('rare').innerHTML=[5,20,100,1000].map(n=>'<tr><th>'+n+'</th><td>'+joint(n).toFixed(6)+'</td><td>'+Math.abs(joint(n)-2*Math.exp(-3)).toFixed(6)+'</td></tr>').join('');
+el('speed').onchange=render;el('new').onclick=()=>{seed=(seed+1)>>>0;render();};el('reset').onclick=()=>{seed=2026;el('speed').value=1;render();};render();
+</script></body></html>
